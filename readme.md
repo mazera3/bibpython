@@ -1,31 +1,45 @@
 # Instalação do ambiente
 ```sh
+# Criar o diretorio
+mkdir bibpython
+cd bibpython
+
 # inslalar ambiente
 python3 -m venv .venv
 source .venv/bin/activate
-pip install PySide6
+pip install -r requirements.txt
 
-# localizar o diretorio de instalação
+#$ No Windows, a ativação será:
+.venv\Scripts\activate
+
+# editar com VS Code: localizar o diretorio de instalação
 python3 -c "import sys, PySide6; print(sys.executable)"
 
 # Apontar o VS Code para esse Python
 Ctrl + Shift + P
 Escolher o caminho exato
 
-# Recarreguar a janela
+# Recarreguar a janela do VS Code
 Ctrl + Shift + P e executar
 Developer: Reload Window
 ```
 # GIT
+```sh
+# ignora certos arquivos
+.gitignore
+
 git init
 git remote add origin git@github.com:mazera3/bibpython.git
 git branch -M main
 
-nano .gitignore
+# primeiro commit
 git add .
 git commit -m "primeiro commit"
 git push -u origin main
 
+# Prepara ambiente para outro computador executar
+pip freeze > requirements.txt
+```
 # Evolução
 ```sh
 

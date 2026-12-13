@@ -13,7 +13,8 @@ class BancoDados:
 
         # Caminho do banco de dados
         self.caminho_db = pasta_dados / "biblioteca.db"
-
+        
+        # Cria as tabelas se ainda não existirem
         self.criar_tabelas()
 
     def conectar(self):
