@@ -1,0 +1,360 @@
+from PySide6.QtCore import Qt
+
+from repositories.livro_repository import LivroRepository
+
+from views.formulario_livro import FormularioLivro
+
+from PySide6.QtWidgets import (
+    QMainWindow,
+    QWidget,
+    QVBoxLayout,
+    QHBoxLayout,
+    QLabel,
+    QPushButton,
+    QTableWidget,
+    QTableWidgetItem,
+    QHeaderView,
+    QMessageBox,
+    QDialog,
+    QDialogButtonBox,
+    QLineEdit,
+)
+
+
+class JanelaPrincipal(QMainWindow):
+
+    def __init__(self):
+
+        super().__init__()
+
+        # Configurações da janela
+        self.setWindowTitle("Sistema de Biblioteca")
+        self.resize(1000, 650)
+
+        # Widget central
+        central = QWidget()
+        self.setCentralWidget(central)
+
+        # Layout principal
+        layout = QVBoxLayout()
+        central.setLayout(layout)
+
+        layout.setAlignment(Qt.AlignmentFlag.AlignTop)
+
+        # Título
+        titulo = QLabel("Gerenciamento de Biblioteca")
+
+        titulo.setStyleSheet("""
+            font-size: 24px;
+            font-weight: bold;
+            padding: 15px;
+        """)
+
+        layout.addWidget(titulo)
+
+        # Barra de ferramentas
+        barra_ferramentas = QHBoxLayout()
+
+        self.repository = LivroRepository()
+
+        # ******* Seção dos Botões **********
+        btn_status = QPushButton("Emprestar / Devolver")
+        btn_status.clicked.connect(self.alternar_status_livro)
+
+        # Botão Novo Livro
+        btn_novo = QPushButton("Novo Livro")
+        btn_novo.clicked.connect(self.novo_livro)
+
+        # botão editar
+        btn_editar = QPushButton("Editar")
+        btn_editar.clicked.connect(self.editar_livro)
+
+        # Botão Atualizar
+        btn_atualizar = QPushButton("Atualizar")
+        btn_atualizar.clicked.connect(self.limpar_pesquisa)
+
+        # botão excluir
+        btn_excluir = QPushButton("Excluir")
+        btn_excluir.clicked.connect(self.excluir_livro)
+
+        # Campo de pesquisa
+        self.campo_pesquisa = QLineEdit()
+        self.campo_pesquisa.setPlaceholderText("Digite título ou autor...")
+
+        # Botão Pesquisar
+        btn_pesquisar = QPushButton("Pesquisar")
+        btn_pesquisar.clicked.connect(self.pesquisar_livros)
+
+        # ******************** Barra de Ferramentas **************************************
+        # Adicionando os botões à barra
+        barra_ferramentas.addWidget(btn_novo)
+        barra_ferramentas.addWidget(btn_editar)
+        barra_ferramentas.addWidget(btn_excluir)
+        barra_ferramentas.addWidget(btn_status)
+        barra_ferramentas.addWidget(self.campo_pesquisa)
+        barra_ferramentas.addWidget(btn_atualizar)
+        barra_ferramentas.addWidget(btn_pesquisar)
+
+        # Adicionando a barra ao layout principal
+        layout.addLayout(barra_ferramentas)
+
+        # Tabela de livros
+        self.tabela = QTableWidget()
+
+        # Configurações visuais da tabela
+        self.tabela.setAlternatingRowColors(True)
+
+        # Selecionar a linha inteira
+        self.tabela.setSelectionBehavior(QTableWidget.SelectionBehavior.SelectRows)
+
+        # Permitir selecionar apenas uma linha
+        self.tabela.setSelectionMode(QTableWidget.SelectionMode.SingleSelection)
+
+        # Impedir edição diretamente na tabela
+        self.tabela.setEditTriggers(QTableWidget.EditTrigger.NoEditTriggers)
+
+        # Ocultar numeração das linhas
+        self.tabela.verticalHeader().setVisible(False)
+
+        # Quantidade de colunas
+        self.tabela.setColumnCount(6)
+
+        # Cabeçalhos
+        self.tabela.setHorizontalHeaderLabels(
+            ["ID", "Título", "Autor", "ISBN", "Ano", "Status"]
+        )
+        # largura das colunas da tabela
+        cabecalho = self.tabela.horizontalHeader()
+
+        cabecalho.setSectionResizeMode(QHeaderView.ResizeMode.Stretch)
+
+        cabecalho.setSectionResizeMode(0, QHeaderView.ResizeMode.ResizeToContents)
+
+        # Adicionando tabela ao layout
+        layout.addWidget(self.tabela)
+
+        # Carregando os livros ao abrir a aplicação
+        self.carregar_livros()
+
+    # carrega os livros: busca todos os livros no banco
+    def carregar_livros(self):
+
+        livros = self.repository.listar()
+
+        self.exibir_livros(livros)
+
+    # exibir livros: recebe uma lista e apresenta os resultados na tabela
+    def exibir_livros(self, livros):
+
+        self.tabela.setRowCount(len(livros))
+
+        for linha, livro in enumerate(livros):
+
+            self.tabela.setItem(linha, 0, QTableWidgetItem(str(livro.id)))
+            self.tabela.setItem(linha, 1, QTableWidgetItem(livro.titulo))
+            self.tabela.setItem(linha, 2, QTableWidgetItem(livro.autor))
+            self.tabela.setItem(linha, 3, QTableWidgetItem(livro.isbn))
+            self.tabela.setItem(linha, 4, QTableWidgetItem(livro.ano))
+            self.tabela.setItem(linha, 5, QTableWidgetItem(livro.status))
+
+        self.tabela.clearSelection()
+        self.tabela.setCurrentCell(-1, -1)
+
+    # metodo novo livro
+    def novo_livro(self):
+
+        formulario = FormularioLivro()
+
+        if formulario.exec():
+
+            livro = formulario.livro
+
+            self.repository.adicionar(livro)
+
+            self.carregar_livros()
+
+            self.mostrar_sucesso("Livro cadastrado com sucesso!")
+
+    # metodo editar livro
+    def editar_livro(self):
+
+        linha = self.tabela.currentRow()
+
+        if linha < 0:
+
+            QMessageBox.warning(self, "Atenção", "Selecione um livro para editar.")
+
+            return
+
+        # Recuperando o ID da primeira coluna
+        livro_id = int(self.tabela.item(linha, 0).text())
+
+        # Localizando o livro no banco
+        livros = self.repository.listar()
+
+        livro = next((item for item in livros if item.id == livro_id), None)
+
+        if not livro:
+            return
+
+        # Abrindo formulário preenchido
+        formulario = FormularioLivro(livro)
+
+        if formulario.exec():
+
+            self.repository.atualizar(formulario.livro)
+
+            self.carregar_livros()
+
+            self.mostrar_sucesso("Livro atualizado com sucesso!")
+
+    # metodo excluir livros
+
+    def excluir_livro(self):
+
+        linha = self.tabela.currentRow()
+
+        if linha < 0:
+            QMessageBox.warning(self, "Atenção", "Selecione um livro para excluir.")
+            return
+
+        livro_id = int(self.tabela.item(linha, 0).text())
+        titulo = self.tabela.item(linha, 1).text()
+
+        # Criando a janela de confirmação
+        dialogo = QDialog(self)
+
+        dialogo.setWindowTitle("Confirmar exclusão")
+        dialogo.setFixedWidth(380)
+
+        layout = QVBoxLayout(dialogo)
+
+        mensagem = QLabel(f"Deseja realmente excluir o livro:\n\n{titulo}?")
+
+        mensagem.setWordWrap(True)
+        mensagem.setAlignment(Qt.AlignmentFlag.AlignCenter)
+
+        layout.addWidget(mensagem)
+
+        # Botões Sim e Não
+        botoes = QDialogButtonBox(
+            QDialogButtonBox.StandardButton.Yes | QDialogButtonBox.StandardButton.No
+        )
+
+        botoes.accepted.connect(dialogo.accept)
+        botoes.rejected.connect(dialogo.reject)
+
+        layout.addWidget(botoes)
+
+        # Exibe a confirmação
+        resposta = dialogo.exec()
+
+        if resposta == QDialog.DialogCode.Accepted:
+
+            resultado = self.repository.excluir(livro_id)
+
+            if resultado:
+                self.carregar_livros()
+
+                self.mostrar_sucesso("Livro excluído com sucesso!")
+
+            else:
+                QMessageBox.warning(
+                    self, "Atenção", "Não foi possível excluir o livro."
+                )
+
+    # metodo para mensagem de sucesso
+    def mostrar_sucesso(self, texto):
+
+        dialogo = QDialog(self)
+
+        dialogo.setWindowTitle("Operação concluída")
+        dialogo.setFixedSize(430, 150)
+
+        layout = QHBoxLayout(dialogo)
+
+        # Ícone de informação
+        icone = QLabel("✔")
+        icone.setStyleSheet("""
+            QLabel {
+                color: #16a34a;
+                font-size: 32px;
+                font-weight: bold;
+                min-width: 45px;
+            }
+        """)
+
+        layout.addWidget(icone)
+
+        # Mensagem
+        mensagem = QLabel(texto)
+        mensagem.setWordWrap(True)
+        mensagem.setAlignment(
+            Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter
+        )
+
+        layout.addWidget(mensagem, 1)
+
+        # Botão OK
+        botoes = QDialogButtonBox(QDialogButtonBox.StandardButton.Ok)
+
+        botoes.accepted.connect(dialogo.accept)
+
+        layout.addWidget(botoes)
+
+        dialogo.exec()
+
+    # metodo pesquisar livros
+    def pesquisar_livros(self):
+
+        termo = self.campo_pesquisa.text().strip()
+
+        if not termo:
+            self.carregar_livros()
+            return
+
+        livros = self.repository.buscar(termo)
+
+        self.exibir_livros(livros)
+
+    # limpar pesquisa
+    def limpar_pesquisa(self):
+
+        self.campo_pesquisa.clear()
+
+        self.carregar_livros()
+
+    # Emprestimos
+    def alternar_status_livro(self):
+
+        linha = self.tabela.currentRow()
+
+        if linha < 0:
+            QMessageBox.warning(self, "Atenção", "Selecione um livro na tabela.")
+            return
+
+        livro_id = int(self.tabela.item(linha, 0).text())
+
+        titulo = self.tabela.item(linha, 1).text()
+
+        status_atual = self.tabela.item(linha, 5).text()
+
+        resultado = self.repository.alternar_status(livro_id)
+
+        if resultado:
+
+            self.carregar_livros()
+
+            if status_atual == "Disponível":
+
+                self.mostrar_sucesso(f"O livro '{titulo}' foi emprestado com sucesso!")
+
+            else:
+
+                self.mostrar_sucesso(f"O livro '{titulo}' foi devolvido com sucesso!")
+
+        else:
+
+            QMessageBox.warning(
+                self, "Atenção", "Não foi possível alterar o status do livro."
+            )

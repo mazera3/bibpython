@@ -83,4 +83,15 @@ touch repositories/__init__.py
 touch repositories/livro_repository.py
 touch views/__init__.py
 touch views/janela_principal.py
+touch views/formulario_livro.py
 touch services/__init__.py
+
+# Arquivos de teste
+touch testar_atualizacao.py
+touch testar_banco.py
+touch testar_busca.py
+touch testar_exclusao.py
+touch testar_modelo.py
+touch testar_repositorio.py
+touch testar_status.py
+touch testar_cadastro.py
