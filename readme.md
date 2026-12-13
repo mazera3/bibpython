@@ -1,0 +1,72 @@
+# Instalação do ambiente
+```sh
+# inslalar ambiente
+python3 -m venv .venv
+source .venv/bin/activate
+pip install PySide6
+
+# localizar o diretorio de instalação
+python3 -c "import sys, PySide6; print(sys.executable)"
+
+# Apontar o VS Code para esse Python
+Ctrl + Shift + P
+Escolher o caminho exato
+
+# Recarreguar a janela
+Ctrl + Shift + P e executar
+Developer: Reload Window
+```
+# GIT
+git init
+git remote add origin git@github.com:mazera3/bibpython.git
+git branch -M main
+
+nano .gitignore
+git add .
+git commit -m "primeiro commit"
+git push -u origin main
+
+# Evolução
+```sh
+
+bibpython/
+│
+├── .venv/
+│
+├── main.py #Inicialização da aplicação
+│
+├── database/ #	Conexão e estrutura do SQLite
+│   ├── __init__.py
+│   └── conexao.py
+│
+├── models/ #Representação dos livros
+│   ├── __init__.py
+│   └── livro.py
+│
+├── repositories/ #	Operações no banco de dados
+│   ├── __init__.py
+│   └── livro_repository.py
+│
+├── views/ #Interface gráfica
+│   ├── __init__.py
+│   └── janela_principal.py
+│
+├── services/ #Regras de negócio
+│   └── __init__.py
+│
+└── requirements.txt
+
+# criar pastas
+mkdir -p database models repositories views services
+
+# criar os arquivos
+touch main.py
+touch database/__init__.py
+touch database/conexao.py
+touch models/__init__.py
+touch models/livro.py
+touch repositories/__init__.py
+touch repositories/livro_repository.py
+touch views/__init__.py
+touch views/janela_principal.py
+touch services/__init__.py
