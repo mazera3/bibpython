@@ -4,7 +4,7 @@ from pathlib import Path
 
 class BancoDados:
 
-    def __init__(self):
+    def __init__(self, inicializar=True):
 
         # Diretório onde os dados serão armazenados
         pasta_dados = Path.home() / "BibliotecaApp"
@@ -13,9 +13,12 @@ class BancoDados:
 
         # Caminho do banco de dados
         self.caminho_db = pasta_dados / "biblioteca.db"
-        
-        # Cria as tabelas se ainda não existirem
-        self.criar_tabelas()
+
+        # Verifica se o banco já existia antes da inicialização
+        self.banco_existia_antes = self.caminho_db.exists()
+
+        if inicializar:
+            self.criar_tabelas()
 
     def conectar(self):
 

@@ -1,9 +1,11 @@
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QColor
 from repositories.livro_repository import LivroRepository
-
+from datetime import datetime
 from views.janela_relatorios import JanelaRelatorios
 from views.formulario_livro import FormularioLivro
+
+from services.backup_service import BackupService
 
 from PySide6.QtWidgets import (
     QMainWindow,
@@ -20,6 +22,7 @@ from PySide6.QtWidgets import (
     QDialogButtonBox,
     QLineEdit,
     QToolButton,
+    QFileDialog,
 )
 
 
@@ -60,7 +63,6 @@ class JanelaPrincipal(QMainWindow):
         self.repository = LivroRepository()
 
         # ******* Seção dos Botões **********
-
         self.btn_relatorios = QPushButton("Relatórios")
         self.btn_relatorios.clicked.connect(self.abrir_relatorios)
 
@@ -147,6 +149,23 @@ class JanelaPrincipal(QMainWindow):
 
         # Adicionando tabela ao layout
         layout.addWidget(self.tabela)
+        layout.addWidget(self.tabela, stretch=1)
+        # ************* Rodapé *******************
+        rodape = QHBoxLayout()
+
+        rodape.addStretch()
+
+        self.btn_backup = QPushButton("💾 Fazer Backup")
+        self.btn_backup.clicked.connect(self.fazer_backup)
+
+        self.btn_restaurar = QPushButton("📂 Restaurar Backup")
+        self.btn_restaurar.clicked.connect(self.restaurar_backup)
+
+        # Backup e Restauração
+        rodape.addWidget(self.btn_backup)
+        rodape.addWidget(self.btn_restaurar)
+
+        layout.addLayout(rodape)
 
         # Carregando os livros ao abrir a aplicação
         self.carregar_livros()
@@ -432,3 +451,77 @@ class JanelaPrincipal(QMainWindow):
     def abrir_relatorios(self):
         janela = JanelaRelatorios()
         janela.exec()
+
+    # metodo fazer backup
+    def fazer_backup(self):
+
+        data_hora = datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
+
+        nome_arquivo = f"backup_biblioteca_{data_hora}.db"
+
+        caminho, _ = QFileDialog.getSaveFileName(
+            self, "Salvar backup", nome_arquivo, "Banco de dados SQLite (*.db)"
+        )
+
+        if not caminho:
+            return
+
+        if not caminho.lower().endswith(".db"):
+            caminho += ".db"
+
+        try:
+            backup = BackupService(self.repository.db)
+            arquivo = backup.criar_backup(caminho)
+
+            self.mostrar_sucesso(f"Backup realizado com sucesso!\n\n{arquivo}")
+
+        except Exception as erro:
+            self.mostrar_aviso(f"Não foi possível realizar o backup.\n\n{erro}")
+
+    # Restaurar backup
+    def restaurar_backup(self):
+
+        caminho, _ = QFileDialog.getOpenFileName(
+            self, "Selecionar backup", "", "Banco de dados SQLite (*.db)"
+        )
+
+        if not caminho:
+            return
+
+        resposta = QMessageBox.question(
+            self,
+            "Confirmar restauração",
+            "ATENÇÃO!\n\n"
+            "A restauração substituirá todos os dados atuais "
+            "pelos dados do backup selecionado.\n\n"
+            "Um backup de segurança do banco atual será criado "
+            "automaticamente.\n\n"
+            "Deseja realmente continuar?",
+            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+            QMessageBox.StandardButton.No,
+        )
+
+        if resposta != QMessageBox.StandardButton.Yes:
+            return
+
+        try:
+            backup = BackupService(self.repository.db)
+
+            seguranca = backup.restaurar_backup(caminho)
+
+            self.carregar_livros()
+
+            mensagem = "Banco de dados restaurado com sucesso!"
+
+            if seguranca:
+                mensagem += f"\n\nBackup de segurança:\n{seguranca}"
+            else:
+                mensagem += (
+                    "\n\nNão havia banco anterior. "
+                    "A restauração foi realizada diretamente."
+                )
+
+            self.mostrar_sucesso(mensagem)
+
+        except Exception as erro:
+            self.mostrar_aviso(f"Não foi possível restaurar o backup.\n\n{erro}")

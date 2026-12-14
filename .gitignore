@@ -24,3 +24,8 @@ Thumbs.db
 
 # Arquivos de teste
 testar_*
+
+# Arquivos de compilação
+build/
+dist/
+*.spec

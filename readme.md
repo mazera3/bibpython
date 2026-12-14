@@ -87,6 +87,7 @@ touch views/formulario_livro.py
 touch views/janela_relatorios.py
 touch services/__init__.py
 touch services/relatorio_pdf.py
+touch services/backup_service.py
 touch styles/estilo.qss
 
 # Arquivos de teste
@@ -101,6 +102,8 @@ touch testar_cadastro.py
 touch testar_estatisticas.py
 touch testar_relatorios.py
 touch testar_pdf.py
+touch testar_backup.py
+touch testar_restauracao.py
 ```
 # Sistema de Gerenciamento de Biblioteca Desktop
 
@@ -110,8 +113,20 @@ touch testar_pdf.py
 * | 3 | Implementar empréstimos | Alta |
 * | 4 | Melhorar interface gráfica | Alta |
 * | 5 | Relatórios e estatísticas | Média |
-| 6 | Backup e restauração | Média |
+* | 6 | Backup e restauração | Média |
 | 7 | Gerar executáveis | Final |
 ```sh
 pip install reportlab
 pip freeze > requirements.txt
+
+# Instalar o PyInstaller
+pip install pyinstaller
+
+# AtualizAR o arquivo de dependências
+pip freeze > requirements.txt
+
+# Conferir a instalação
+pyinstaller --version
+
+# Gerar o executavel
+pyinstaller --noconfirm --clean --windowed --name BibliotecaApp --add-data "styles:styles" main.py
