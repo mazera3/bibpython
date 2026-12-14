@@ -168,3 +168,42 @@ class LivroRepository:
             )
 
             return cursor.rowcount > 0
+
+    # estatísticas
+    def obter_estatisticas(self):
+
+        with self.db.conectar() as conn:
+
+            cursor = conn.cursor()
+
+            cursor.execute("""
+                SELECT
+                    COUNT(*) AS total,
+
+                    SUM(CASE
+                        WHEN status = 'Disponível' THEN 1
+                        ELSE 0
+                    END) AS disponiveis,
+
+                    SUM(CASE
+                        WHEN status = 'Emprestado' THEN 1
+                        ELSE 0
+                    END) AS emprestados
+
+                FROM livros
+            """)
+
+            resultado = cursor.fetchone()
+
+            total = resultado[0] or 0
+            disponiveis = resultado[1] or 0
+            emprestados = resultado[2] or 0
+
+            percentual = (emprestados / total) * 100 if total > 0 else 0
+
+            return {
+                "total": total,
+                "disponiveis": disponiveis,
+                "emprestados": emprestados,
+                "percentual_emprestados": round(percentual, 2),
+            }

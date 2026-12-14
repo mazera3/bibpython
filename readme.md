@@ -71,7 +71,7 @@ bibpython/
 └── requirements.txt
 
 # criar pastas
-mkdir -p database models repositories views services
+mkdir -p database models repositories views services styles
 
 # criar os arquivos
 touch main.py
@@ -84,7 +84,10 @@ touch repositories/livro_repository.py
 touch views/__init__.py
 touch views/janela_principal.py
 touch views/formulario_livro.py
+touch views/janela_relatorios.py
 touch services/__init__.py
+touch services/relatorio_pdf.py
+touch styles/estilo.qss
 
 # Arquivos de teste
 touch testar_atualizacao.py
@@ -95,3 +98,20 @@ touch testar_modelo.py
 touch testar_repositorio.py
 touch testar_status.py
 touch testar_cadastro.py
+touch testar_estatisticas.py
+touch testar_relatorios.py
+touch testar_pdf.py
+```
+# Sistema de Gerenciamento de Biblioteca Desktop
+
+| Etapa | Desenvolvimento | Prioridade |
+* | 1 | Organizar a arquitetura | Imediata |
+* | 2 | Aprimorar cadastro e edição | Alta |
+* | 3 | Implementar empréstimos | Alta |
+* | 4 | Melhorar interface gráfica | Alta |
+* | 5 | Relatórios e estatísticas | Média |
+| 6 | Backup e restauração | Média |
+| 7 | Gerar executáveis | Final |
+```sh
+pip install reportlab
+pip freeze > requirements.txt

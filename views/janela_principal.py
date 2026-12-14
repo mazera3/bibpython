@@ -1,7 +1,8 @@
 from PySide6.QtCore import Qt
-
+from PySide6.QtGui import QColor
 from repositories.livro_repository import LivroRepository
 
+from views.janela_relatorios import JanelaRelatorios
 from views.formulario_livro import FormularioLivro
 
 from PySide6.QtWidgets import (
@@ -18,6 +19,7 @@ from PySide6.QtWidgets import (
     QDialog,
     QDialogButtonBox,
     QLineEdit,
+    QToolButton,
 )
 
 
@@ -58,6 +60,10 @@ class JanelaPrincipal(QMainWindow):
         self.repository = LivroRepository()
 
         # ******* Seção dos Botões **********
+
+        self.btn_relatorios = QPushButton("Relatórios")
+        self.btn_relatorios.clicked.connect(self.abrir_relatorios)
+
         btn_status = QPushButton("Emprestar / Devolver")
         btn_status.clicked.connect(self.alternar_status_livro)
 
@@ -75,15 +81,18 @@ class JanelaPrincipal(QMainWindow):
 
         # botão excluir
         btn_excluir = QPushButton("Excluir")
+        btn_excluir.setObjectName("btnExcluir")
         btn_excluir.clicked.connect(self.excluir_livro)
 
         # Campo de pesquisa
         self.campo_pesquisa = QLineEdit()
+        self.campo_pesquisa.setObjectName("campoPesquisa")
         self.campo_pesquisa.setPlaceholderText("Digite título ou autor...")
-
-        # Botão Pesquisar
-        btn_pesquisar = QPushButton("Pesquisar")
-        btn_pesquisar.clicked.connect(self.pesquisar_livros)
+        # Ícone de pesquisa
+        self.btn_lupa = QToolButton()
+        self.btn_lupa.setText("🔍")
+        self.btn_lupa.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.btn_lupa.clicked.connect(self.pesquisar_livros)
 
         # ******************** Barra de Ferramentas **************************************
         # Adicionando os botões à barra
@@ -91,9 +100,15 @@ class JanelaPrincipal(QMainWindow):
         barra_ferramentas.addWidget(btn_editar)
         barra_ferramentas.addWidget(btn_excluir)
         barra_ferramentas.addWidget(btn_status)
-        barra_ferramentas.addWidget(self.campo_pesquisa)
+        # barra_ferramentas.addWidget(self.campo_pesquisa)
+        layout_pesquisa = QHBoxLayout()
+        layout_pesquisa.addWidget(self.campo_pesquisa)
+        layout_pesquisa.addWidget(self.btn_lupa)
+        barra_ferramentas.addLayout(layout_pesquisa)
+
         barra_ferramentas.addWidget(btn_atualizar)
-        barra_ferramentas.addWidget(btn_pesquisar)
+        # relatorios
+        barra_ferramentas.addWidget(self.btn_relatorios)
 
         # Adicionando a barra ao layout principal
         layout.addLayout(barra_ferramentas)
@@ -155,7 +170,23 @@ class JanelaPrincipal(QMainWindow):
             self.tabela.setItem(linha, 2, QTableWidgetItem(livro.autor))
             self.tabela.setItem(linha, 3, QTableWidgetItem(livro.isbn))
             self.tabela.setItem(linha, 4, QTableWidgetItem(livro.ano))
-            self.tabela.setItem(linha, 5, QTableWidgetItem(livro.status))
+
+            # Formatação do status
+            item_status = QTableWidgetItem(livro.status)
+
+            item_status.setTextAlignment(Qt.AlignmentFlag.AlignCenter)
+
+            if livro.status == "Disponível":
+
+                item_status.setBackground(QColor("#DCFCE7"))
+                item_status.setForeground(QColor("#166534"))
+
+            else:
+
+                item_status.setBackground(QColor("#FFEDD5"))
+                item_status.setForeground(QColor("#9A3412"))
+
+            self.tabela.setItem(linha, 5, item_status)
 
         self.tabela.clearSelection()
         self.tabela.setCurrentCell(-1, -1)
@@ -181,9 +212,7 @@ class JanelaPrincipal(QMainWindow):
         linha = self.tabela.currentRow()
 
         if linha < 0:
-
-            QMessageBox.warning(self, "Atenção", "Selecione um livro para editar.")
-
+            self.mostrar_aviso("Selecione um livro para editar.")
             return
 
         # Recuperando o ID da primeira coluna
@@ -209,13 +238,12 @@ class JanelaPrincipal(QMainWindow):
             self.mostrar_sucesso("Livro atualizado com sucesso!")
 
     # metodo excluir livros
-
     def excluir_livro(self):
 
         linha = self.tabela.currentRow()
 
         if linha < 0:
-            QMessageBox.warning(self, "Atenção", "Selecione um livro para excluir.")
+            self.mostrar_aviso("Selecione um livro para excluir.")
             return
 
         livro_id = int(self.tabela.item(linha, 0).text())
@@ -304,6 +332,47 @@ class JanelaPrincipal(QMainWindow):
 
         dialogo.exec()
 
+    # metodo para mensagem de atenção
+    def mostrar_aviso(self, texto):
+
+        dialogo = QDialog(self)
+
+        dialogo.setWindowTitle("Atenção")
+        dialogo.setFixedSize(430, 150)
+
+        layout = QHBoxLayout(dialogo)
+
+        # Ícone de atenção
+        icone = QLabel("⚠")
+        icone.setStyleSheet("""
+            QLabel {
+                color: #D97706;
+                font-size: 32px;
+                font-weight: bold;
+                min-width: 45px;
+            }
+        """)
+
+        layout.addWidget(icone)
+
+        # Mensagem
+        mensagem = QLabel(texto)
+        mensagem.setWordWrap(True)
+        mensagem.setAlignment(
+            Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter
+        )
+
+        layout.addWidget(mensagem, 1)
+
+        # Botão OK
+        botoes = QDialogButtonBox(QDialogButtonBox.StandardButton.Ok)
+
+        botoes.accepted.connect(dialogo.accept)
+
+        layout.addWidget(botoes)
+
+        dialogo.exec()
+
     # metodo pesquisar livros
     def pesquisar_livros(self):
 
@@ -330,7 +399,7 @@ class JanelaPrincipal(QMainWindow):
         linha = self.tabela.currentRow()
 
         if linha < 0:
-            QMessageBox.warning(self, "Atenção", "Selecione um livro na tabela.")
+            self.mostrar_aviso("Selecione um livro para emprestar ou devolver.")
             return
 
         livro_id = int(self.tabela.item(linha, 0).text())
@@ -358,3 +427,8 @@ class JanelaPrincipal(QMainWindow):
             QMessageBox.warning(
                 self, "Atenção", "Não foi possível alterar o status do livro."
             )
+
+    # abrir janela de relatorios
+    def abrir_relatorios(self):
+        janela = JanelaRelatorios()
+        janela.exec()

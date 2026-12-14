@@ -1,0 +1,74 @@
+/* Botões gerais */
+
+QPushButton {
+    background-color: #2563EB;
+    color: white;
+    border: none;
+    border-radius: 6px;
+    padding: 9px 16px;
+    font-size: 13px;
+    font-weight: bold;
+}
+
+QPushButton:hover {
+    background-color: #1D4ED8;
+}
+
+QPushButton:pressed {
+    background-color: #1E40AF;
+}
+
+
+/* Botão excluir */
+
+QPushButton#btnExcluir {
+    background-color: #DC2626;
+}
+
+QPushButton#btnExcluir:hover {
+    background-color: #B91C1C;
+}
+
+QPushButton#btnExcluir:pressed {
+    background-color: #991B1B;
+}
+
+/* Campo de pesquisa */
+
+QLineEdit#campoPesquisa {
+    background-color: #FFFFFF;
+    color: #1F2937;
+    border: 1px solid #CBD5E1;
+    border-radius: 7px;
+    padding: 9px 12px;
+    font-size: 13px;
+    min-width: 220px;
+}
+
+QLineEdit#campoPesquisa:hover {
+    border: 1px solid #94A3B8;
+}
+
+QLineEdit#campoPesquisa:focus {
+    border: 2px solid #2563EB;
+    background-color: #FFFFFF;
+}
+
+/* Botão de pesquisa */
+
+QToolButton {
+    background-color: #98eebd;
+    color: white;
+    border: none;
+    border-radius: 7px;
+    padding: 4px 8px;
+    font-size: 24px;
+}
+
+QToolButton:hover {
+    background-color: #47b649;
+}
+
+QToolButton:pressed {
+    background-color: #1c6112;
+}
