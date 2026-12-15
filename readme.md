@@ -40,7 +40,7 @@ git push -u origin main
 # Prepara ambiente para outro computador executar
 pip freeze > requirements.txt
 ```
-# Evolução
+# Evolução 1
 ```sh
 
 bibpython/
@@ -114,7 +114,7 @@ touch testar_restauracao.py
 * | 4 | Melhorar interface gráfica | Alta |
 * | 5 | Relatórios e estatísticas | Média |
 * | 6 | Backup e restauração | Média |
-| 7 | Gerar executáveis | Final |
+* | 7 | Gerar executáveis | Final |
 ```sh
 pip install reportlab
 pip freeze > requirements.txt
@@ -130,3 +130,68 @@ pyinstaller --version
 
 # Gerar o executavel
 pyinstaller --noconfirm --clean --windowed --name BibliotecaApp --add-data "styles:styles" main.py
+``` 
+# Evolução 2
+```sh
+Tabela leiotores e emprestimos
+
+       LIVROS                 LEITORES
+    +-----------+          +-----------+
+    | id        |          | id        |
+    | titulo    |          | nome      |
+    | autor     |          | matricula |
+    | isbn      |          | data      |
+    +-----+-----+          +-----+-----+
+          |                      |
+          |                      |
+          +----------+-----------+
+                     |
+                     |
+               EMPRESTIMOS
+              +-------------+
+              | id          |
+              | livro_id    |
+              | leitor_id   |
+              | data_emprestimo
+              | data_prevista
+              | data_devolucao
+              +-------------+
+
+# Criar os arquivos
+mkdir database/migrations/
+touch database/migrations/__init__.py
+touch database/migrations/m001_criar_tabela_livros.py
+touch database/migrations/m002_criar_tabela_leitores.py
+touch database/migrations/m003_criar_tabela_emprestimos.py
+
+touch models/leitor.py
+touch repositories/leitor_repository.py
+touch views/leitores_view.py
+
+touch models/emprestimo.py
+touch repositories/emprestimo_repository.py
+touch views/emprestimos_view.py
+
+touch views/livros_view.py 
+
+# ordem
+1. Banco de dados: criar as tabelas leitores e emprestimos, preservando os livros existentes.
+2. Leitores: implementar cadastro, edição, exclusão e consulta.
+3. Empréstimos: implementar empréstimo e devolução.
+4. Interface: adicionar as opções Leitores e Empréstimos ao menu principal.
+5. Executável: atualizar o PyInstaller e testar tudo.
+
+# testes
+touch testar_cadastro_leitor.py
+python testar_cadastro_leitor.py
+
+touch testar_listar_leitores.py
+touch testar_buscar_leitor.py
+touch testar_atualizar_leitor.py
+touch testar_excluir_leitor.py
+
+touch testar_livros_view.py
+
+git add .
+git commit -m novo modulo leitor e refatoração da janela principal"
+git push -u origin main

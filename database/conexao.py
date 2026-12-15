@@ -1,6 +1,8 @@
 import sqlite3
 from pathlib import Path
 
+from database.migrations import MIGRATIONS
+
 
 class BancoDados:
 
@@ -18,30 +20,53 @@ class BancoDados:
         self.banco_existia_antes = self.caminho_db.exists()
 
         if inicializar:
-            self.criar_tabelas()
+            self.executar_migracoes()
 
     def conectar(self):
 
-        return sqlite3.connect(self.caminho_db)
+        conn = sqlite3.connect(self.caminho_db)
 
-    def criar_tabelas(self):
+        # Habilita chaves estrangeiras
+        conn.execute("PRAGMA foreign_keys = ON")
+
+        return conn
+
+    def executar_migracoes(self):
 
         with self.conectar() as conn:
 
+            # Tabela responsável pelo controle das migrações
             conn.execute("""
-                CREATE TABLE IF NOT EXISTS livros (
+                CREATE TABLE IF NOT EXISTS migrations (
 
                     id INTEGER PRIMARY KEY AUTOINCREMENT,
 
-                    titulo TEXT NOT NULL,
+                    migration TEXT NOT NULL UNIQUE,
 
-                    autor TEXT NOT NULL,
-
-                    isbn TEXT,
-
-                    ano TEXT,
-
-                    status TEXT DEFAULT 'Disponível'
+                    executada_em TEXT NOT NULL
 
                 )
             """)
+
+            # Consulta migrações já executadas
+            executadas = {
+                linha[0]
+                for linha in conn.execute("SELECT migration FROM migrations").fetchall()
+            }
+
+            # Executa somente as migrações pendentes
+            for nome, migration in MIGRATIONS:
+
+                if nome not in executadas:
+
+                    migration.up(conn)
+
+                    conn.execute(
+                        """
+                        INSERT INTO migrations (migration, executada_em)
+                        VALUES (?, datetime('now', 'localtime'))
+                    """,
+                        (nome,),
+                    )
+
+                    print(f"Migração executada: {nome}")
