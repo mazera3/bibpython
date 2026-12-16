@@ -15,19 +15,19 @@ class LivroRepository:
 
             cursor = conn.execute(
                 """
-                INSERT INTO livros (
-                    titulo,
-                    autor,
-                    isbn,
-                    ano,
-                    status
-                )
-                VALUES (?, ?, ?, ?, ?)
-            """,
-                (livro.titulo, livro.autor, livro.isbn, livro.ano, livro.status),
+                INSERT INTO livros (titulo, autor, isbn, ano, status)
+                VALUES (?, ?, ?, ?, 'Disponível')
+                """,
+                (
+                    livro.titulo,
+                    livro.autor,
+                    livro.isbn,
+                    livro.ano,
+                ),
             )
 
             livro.id = cursor.lastrowid
+            livro.status = "Disponível"
 
         return livro
 
@@ -119,16 +119,14 @@ class LivroRepository:
                     titulo = ?,
                     autor = ?,
                     isbn = ?,
-                    ano = ?,
-                    status = ?
+                    ano = ?
                 WHERE id = ?
-            """,
+                """,
                 (
                     livro.titulo,
                     livro.autor,
                     livro.isbn,
                     livro.ano,
-                    livro.status,
                     livro.id,
                 ),
             )
@@ -143,25 +141,6 @@ class LivroRepository:
             cursor = conn.execute(
                 """
                 DELETE FROM livros
-                WHERE id = ?
-            """,
-                (livro_id,),
-            )
-
-            return cursor.rowcount > 0
-
-    # metodo status
-    def alternar_status(self, livro_id):
-
-        with self.db.conectar() as conn:
-
-            cursor = conn.execute(
-                """
-                UPDATE livros
-                SET status = CASE
-                    WHEN status = 'Disponível' THEN 'Emprestado'
-                    ELSE 'Disponível'
-                END
                 WHERE id = ?
             """,
                 (livro_id,),

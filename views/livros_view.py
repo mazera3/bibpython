@@ -18,7 +18,6 @@ from PySide6.QtWidgets import (
 
 from repositories.livro_repository import LivroRepository
 from views.formulario_livro import FormularioLivro
-from views.janela_relatorios import JanelaRelatorios
 
 
 class LivrosView(QWidget):
@@ -60,10 +59,6 @@ class LivrosView(QWidget):
         btn_excluir.setObjectName("btnExcluir")
         btn_excluir.clicked.connect(self.excluir_livro)
 
-        # Botão Emprestar / Devolver
-        btn_status = QPushButton("Emprestar / Devolver")
-        btn_status.clicked.connect(self.alternar_status_livro)
-
         # Campo de pesquisa
         self.campo_pesquisa = QLineEdit()
         self.campo_pesquisa.setObjectName("campoPesquisa")
@@ -84,18 +79,12 @@ class LivrosView(QWidget):
         btn_atualizar = QPushButton("Atualizar")
         btn_atualizar.clicked.connect(self.limpar_pesquisa)
 
-        # Botão Relatórios
-        self.btn_relatorios = QPushButton("Relatórios")
-        self.btn_relatorios.clicked.connect(self.abrir_relatorios)
-
         # Adicionando os botões
         barra_ferramentas.addWidget(btn_novo)
         barra_ferramentas.addWidget(btn_editar)
         barra_ferramentas.addWidget(btn_excluir)
-        barra_ferramentas.addWidget(btn_status)
         barra_ferramentas.addLayout(layout_pesquisa)
         barra_ferramentas.addWidget(btn_atualizar)
-        barra_ferramentas.addWidget(self.btn_relatorios)
 
         layout.addLayout(barra_ferramentas)
 
@@ -309,53 +298,6 @@ class LivrosView(QWidget):
         self.campo_pesquisa.clear()
 
         self.carregar_livros()
-
-    # --------------------------------------------------
-    # Empréstimo / Devolução
-    # --------------------------------------------------
-
-    def alternar_status_livro(self):
-
-        linha = self.tabela.currentRow()
-
-        if linha < 0:
-            self.mostrar_aviso("Selecione um livro para emprestar ou devolver.")
-            return
-
-        livro_id = int(self.tabela.item(linha, 0).text())
-
-        titulo = self.tabela.item(linha, 1).text()
-
-        status_atual = self.tabela.item(linha, 5).text()
-
-        resultado = self.repository.alternar_status(livro_id)
-
-        if resultado:
-
-            self.carregar_livros()
-
-            if status_atual == "Disponível":
-
-                self.mostrar_sucesso(f"O livro '{titulo}' foi emprestado com sucesso!")
-
-            else:
-
-                self.mostrar_sucesso(f"O livro '{titulo}' foi devolvido com sucesso!")
-
-        else:
-
-            QMessageBox.warning(
-                self, "Atenção", "Não foi possível alterar o status do livro."
-            )
-
-    # --------------------------------------------------
-    # Relatórios
-    # --------------------------------------------------
-
-    def abrir_relatorios(self):
-
-        janela = JanelaRelatorios()
-        janela.exec()
 
     # --------------------------------------------------
     # Mensagens

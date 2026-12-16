@@ -167,12 +167,15 @@ touch database/migrations/m003_criar_tabela_emprestimos.py
 touch models/leitor.py
 touch repositories/leitor_repository.py
 touch views/leitores_view.py
+touch views/formulario_leitor.py
 
 touch models/emprestimo.py
 touch repositories/emprestimo_repository.py
 touch views/emprestimos_view.py
+touch views/formulario_emprestimo.py
 
-touch views/livros_view.py 
+touch views/livros_view.py
+
 
 # ordem
 1. Banco de dados: criar as tabelas leitores e emprestimos, preservando os livros existentes.
@@ -192,6 +195,24 @@ touch testar_excluir_leitor.py
 
 touch testar_livros_view.py
 
+touch testar_leitores_view.py
+python testar_leitores_view.py
+
+touch testar_emprestimos.py
+python testar_emprestimos.py
+
+touch testar_emprestimos_view.py
+
+touch testar_inicio_view.py
+python testar_inicio_view.py
+
+touch views/inicio_view.py
+touch views/sistema_view.py
+
 git add .
-git commit -m novo modulo leitor e refatoração da janela principal"
+git commit -m "novo modulo leitor e refatoração da janela principal"
+git push -u origin main
+
+git add .
+git commit -m "novos modulos emprestomos, sistemas e refatoração de estatisticas"
 git push -u origin main

@@ -72,3 +72,37 @@ QToolButton:hover {
 QToolButton:pressed {
     background-color: #1c6112;
 }
+
+/* Menu lateral */
+
+QWidget#menuLateral {
+    background-color: #1E293B;
+}
+
+QLabel#tituloMenu {
+    color: white;
+    font-size: 19px;
+    font-weight: bold;
+    padding: 10px;
+}
+
+QPushButton#btnMenu {
+    background-color: transparent;
+    color: white;
+    text-align: left;
+    border: none;
+    border-radius: 6px;
+    padding: 12px;
+    font-size: 14px;
+    font-weight: normal;
+}
+
+QPushButton#btnMenu:hover {
+    background-color: #334155;
+}
+
+QPushButton#btnMenu:checked {
+    background-color: #2563EB;
+    color: white;
+    font-weight: bold;
+}

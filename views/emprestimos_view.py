@@ -1,0 +1,412 @@
+from datetime import date
+
+from PySide6.QtCore import Qt
+from PySide6.QtGui import QColor
+from PySide6.QtWidgets import (
+    QWidget,
+    QVBoxLayout,
+    QHBoxLayout,
+    QLabel,
+    QPushButton,
+    QTableWidget,
+    QTableWidgetItem,
+    QHeaderView,
+    QDialog,
+    QDialogButtonBox,
+    QComboBox,
+    QMessageBox,
+)
+
+from repositories.emprestimo_repository import EmprestimoRepository
+from views.formulario_emprestimo import FormularioEmprestimo
+
+
+class EmprestimosView(QWidget):
+
+    def __init__(self, parent=None):
+
+        super().__init__(parent)
+
+        self.repository = EmprestimoRepository()
+        self.emprestimos = []
+
+        # Layout principal
+        layout = QVBoxLayout(self)
+        layout.setAlignment(Qt.AlignmentFlag.AlignTop)
+
+        # --------------------------------------------------
+        # TÍTULO
+        # --------------------------------------------------
+
+        titulo = QLabel("Gerenciamento de Empréstimos")
+
+        titulo.setStyleSheet("""
+            font-size: 24px;
+            font-weight: bold;
+            padding: 15px;
+        """)
+
+        layout.addWidget(titulo)
+
+        # --------------------------------------------------
+        # BARRA DE FERRAMENTAS
+        # --------------------------------------------------
+
+        barra_ferramentas = QHBoxLayout()
+
+        # Novo empréstimo
+        btn_novo = QPushButton("Novo Empréstimo")
+        btn_novo.clicked.connect(self.novo_emprestimo)
+
+        # Registrar devolução
+        btn_devolucao = QPushButton("Registrar Devolução")
+        btn_devolucao.clicked.connect(self.registrar_devolucao)
+
+        # Filtro
+        self.combo_filtro = QComboBox()
+
+        self.combo_filtro.addItems(
+            [
+                "Todos",
+                "Ativos",
+                "Atrasados",
+                "Devolvidos",
+            ]
+        )
+
+        self.combo_filtro.currentIndexChanged.connect(self.aplicar_filtro)
+
+        # Atualizar
+        btn_atualizar = QPushButton("Atualizar")
+        btn_atualizar.clicked.connect(self.carregar_emprestimos)
+
+        barra_ferramentas.addWidget(btn_novo)
+        barra_ferramentas.addWidget(btn_devolucao)
+        barra_ferramentas.addStretch()
+        barra_ferramentas.addWidget(QLabel("Situação:"))
+        barra_ferramentas.addWidget(self.combo_filtro)
+        barra_ferramentas.addWidget(btn_atualizar)
+
+        layout.addLayout(barra_ferramentas)
+
+        # --------------------------------------------------
+        # TABELA
+        # --------------------------------------------------
+
+        self.tabela = QTableWidget()
+
+        self.tabela.setAlternatingRowColors(True)
+
+        self.tabela.setSelectionBehavior(QTableWidget.SelectionBehavior.SelectRows)
+
+        self.tabela.setSelectionMode(QTableWidget.SelectionMode.SingleSelection)
+
+        self.tabela.setEditTriggers(QTableWidget.EditTrigger.NoEditTriggers)
+
+        self.tabela.verticalHeader().setVisible(False)
+
+        self.tabela.setColumnCount(7)
+
+        self.tabela.setHorizontalHeaderLabels(
+            [
+                "ID",
+                "Livro",
+                "Leitor",
+                "Empréstimo",
+                "Prevista",
+                "Devolução",
+                "Situação",
+            ]
+        )
+
+        cabecalho = self.tabela.horizontalHeader()
+
+        cabecalho.setSectionResizeMode(QHeaderView.ResizeMode.Stretch)
+
+        cabecalho.setSectionResizeMode(0, QHeaderView.ResizeMode.ResizeToContents)
+
+        layout.addWidget(self.tabela, stretch=1)
+
+        # Carregar dados
+        self.carregar_emprestimos()
+
+    # --------------------------------------------------
+    # CARREGAR EMPRÉSTIMOS
+    # --------------------------------------------------
+
+    def carregar_emprestimos(self):
+
+        self.emprestimos = self.repository.listar()
+
+        self.aplicar_filtro()
+
+    # --------------------------------------------------
+    # FILTROS
+    # --------------------------------------------------
+
+    def aplicar_filtro(self):
+
+        filtro = self.combo_filtro.currentText()
+
+        if filtro == "Ativos":
+
+            emprestimos = [
+                item for item in self.emprestimos if item.ativo and not item.atrasado
+            ]
+
+        elif filtro == "Atrasados":
+
+            emprestimos = [item for item in self.emprestimos if item.atrasado]
+
+        elif filtro == "Devolvidos":
+
+            emprestimos = [item for item in self.emprestimos if not item.ativo]
+
+        else:
+
+            emprestimos = self.emprestimos
+
+        self.exibir_emprestimos(emprestimos)
+
+    # --------------------------------------------------
+    # EXIBIR EMPRÉSTIMOS
+    # --------------------------------------------------
+
+    def exibir_emprestimos(self, emprestimos):
+
+        self.tabela.setRowCount(len(emprestimos))
+
+        for linha, emprestimo in enumerate(emprestimos):
+
+            self.tabela.setItem(linha, 0, QTableWidgetItem(str(emprestimo.id)))
+
+            self.tabela.setItem(linha, 1, QTableWidgetItem(emprestimo.livro_titulo))
+
+            self.tabela.setItem(linha, 2, QTableWidgetItem(emprestimo.leitor_nome))
+
+            self.tabela.setItem(
+                linha,
+                3,
+                QTableWidgetItem(self.formatar_data(emprestimo.data_emprestimo)),
+            )
+
+            self.tabela.setItem(
+                linha, 4, QTableWidgetItem(self.formatar_data(emprestimo.data_prevista))
+            )
+
+            self.tabela.setItem(
+                linha,
+                5,
+                QTableWidgetItem(
+                    self.formatar_data(emprestimo.data_devolucao)
+                    if emprestimo.data_devolucao
+                    else "-"
+                ),
+            )
+
+            # Situação
+            if not emprestimo.ativo:
+
+                situacao = "Devolvido"
+                fundo = "#DCFCE7"
+                texto = "#166534"
+
+            elif emprestimo.atrasado:
+
+                situacao = "Atrasado"
+                fundo = "#FEE2E2"
+                texto = "#991B1B"
+
+            else:
+
+                situacao = "Ativo"
+                fundo = "#DBEAFE"
+                texto = "#1E40AF"
+
+            item_situacao = QTableWidgetItem(situacao)
+
+            item_situacao.setTextAlignment(Qt.AlignmentFlag.AlignCenter)
+
+            item_situacao.setBackground(QColor(fundo))
+            item_situacao.setForeground(QColor(texto))
+
+            self.tabela.setItem(linha, 6, item_situacao)
+
+        self.tabela.clearSelection()
+        self.tabela.setCurrentCell(-1, -1)
+
+    # --------------------------------------------------
+    # FORMATAR DATA
+    # --------------------------------------------------
+
+    def formatar_data(self, valor):
+
+        if not valor:
+            return ""
+
+        try:
+            return date.fromisoformat(valor).strftime("%d/%m/%Y")
+
+        except ValueError:
+            return valor
+
+    # --------------------------------------------------
+    # NOVO EMPRÉSTIMO
+    # --------------------------------------------------
+
+    def novo_emprestimo(self):
+
+        formulario = FormularioEmprestimo(self)
+
+        if formulario.exec() == QDialog.DialogCode.Accepted:
+
+            try:
+
+                self.repository.adicionar(formulario.emprestimo)
+
+                self.carregar_emprestimos()
+
+                self.mostrar_sucesso("Empréstimo registrado com sucesso!")
+
+            except ValueError as erro:
+
+                QMessageBox.warning(self, "Atenção", str(erro))
+
+    # --------------------------------------------------
+    # REGISTRAR DEVOLUÇÃO
+    # --------------------------------------------------
+
+    def registrar_devolucao(self):
+
+        linha = self.tabela.currentRow()
+
+        if linha < 0:
+
+            self.mostrar_aviso("Selecione um empréstimo para registrar a devolução.")
+
+            return
+
+        emprestimo_id = int(self.tabela.item(linha, 0).text())
+
+        emprestimo = next(
+            (item for item in self.emprestimos if item.id == emprestimo_id), None
+        )
+
+        if not emprestimo:
+            return
+
+        if not emprestimo.ativo:
+
+            self.mostrar_aviso("Este empréstimo já foi devolvido.")
+
+            return
+
+        resposta = QMessageBox.question(
+            self,
+            "Confirmar devolução",
+            (
+                f"Confirmar a devolução do livro:\n\n"
+                f"{emprestimo.livro_titulo}\n\n"
+                f"Leitor: {emprestimo.leitor_nome}"
+            ),
+            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+            QMessageBox.StandardButton.No,
+        )
+
+        if resposta == QMessageBox.StandardButton.Yes:
+
+            resultado = self.repository.registrar_devolucao(emprestimo_id)
+
+            if resultado:
+
+                self.carregar_emprestimos()
+
+                self.mostrar_sucesso("Devolução registrada com sucesso!")
+
+            else:
+
+                QMessageBox.warning(
+                    self, "Atenção", "Não foi possível registrar a devolução."
+                )
+
+    # --------------------------------------------------
+    # MENSAGENS
+    # --------------------------------------------------
+
+    def mostrar_sucesso(self, texto):
+
+        dialogo = QDialog(self)
+
+        dialogo.setWindowTitle("Operação concluída")
+        dialogo.setFixedSize(430, 150)
+
+        layout = QHBoxLayout(dialogo)
+
+        icone = QLabel("✔")
+
+        icone.setStyleSheet("""
+            QLabel {
+                color: #16a34a;
+                font-size: 32px;
+                font-weight: bold;
+                min-width: 45px;
+            }
+        """)
+
+        layout.addWidget(icone)
+
+        mensagem = QLabel(texto)
+        mensagem.setWordWrap(True)
+
+        mensagem.setAlignment(
+            Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter
+        )
+
+        layout.addWidget(mensagem, 1)
+
+        botoes = QDialogButtonBox(QDialogButtonBox.StandardButton.Ok)
+
+        botoes.accepted.connect(dialogo.accept)
+
+        layout.addWidget(botoes)
+
+        dialogo.exec()
+
+    def mostrar_aviso(self, texto):
+
+        dialogo = QDialog(self)
+
+        dialogo.setWindowTitle("Atenção")
+        dialogo.setFixedSize(430, 150)
+
+        layout = QHBoxLayout(dialogo)
+
+        icone = QLabel("⚠")
+
+        icone.setStyleSheet("""
+            QLabel {
+                color: #D97706;
+                font-size: 32px;
+                font-weight: bold;
+                min-width: 45px;
+            }
+        """)
+
+        layout.addWidget(icone)
+
+        mensagem = QLabel(texto)
+        mensagem.setWordWrap(True)
+
+        mensagem.setAlignment(
+            Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter
+        )
+
+        layout.addWidget(mensagem, 1)
+
+        botoes = QDialogButtonBox(QDialogButtonBox.StandardButton.Ok)
+
+        botoes.accepted.connect(dialogo.accept)
+
+        layout.addWidget(botoes)
+
+        dialogo.exec()
