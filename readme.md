@@ -3,15 +3,22 @@
 # Criar o diretorio
 mkdir bibpython
 cd bibpython
+# ou baixar
+git clone https://github.com/mazera3/bibpython
+cd bibpython
 
 # inslalar ambiente
 python3 -m venv .venv
 source .venv/bin/activate
-pip install -r requirements.txt
-
 #$ No Windows, a ativação será:
 .venv\Scripts\activate
 
+pip install -r requirements.txt
+# compilar
+pyinstaller Biblioteca.spec
+```
+# Edição
+```sh 
 # editar com VS Code: localizar o diretorio de instalação
 python3 -c "import sys, PySide6; print(sys.executable)"
 
@@ -215,4 +222,88 @@ git push -u origin main
 
 git add .
 git commit -m "novos modulos emprestomos, sistemas e refatoração de estatisticas"
+git push -u origin main
+``` 
+# Evolução 3
+```sh
+touch database/migrations/m001_criar_tabela_autores.py (OK)
+touch database/migrations/m002_criar_tabela_editoras.py (OK)
+touch database/migrations/m003_criar_tabela_livros.py (OK)
+touch database/migrations/m004_criar_tabela_leitores.py (OK)
+touch database/migrations/m005_criar_tabela_emprestimos.py (OK)
+
+touch models/leitor.py (OK)
+touch models/autor.py (OK)
+touch models/editora.py (OK)
+
+touch repositories/livro_repository.py (OK)
+touch repositories/leitor_repository.py (OK)
+touch repositories/emprestimo_repository.py (OK)
+touch repositories/autor_repository.py (OK)
+touch repositories/editora_repository.py (OK)
+
+touch views/inicio_view.py (OK)
+touch views/sistema_view.py (OK)
+touch views/leitores_view.py (OK)
+touch views/livros_view.py (OK)
+touch views/emprestimos_view.py (OK)
+touch views/autores_view.py (OK)
+touch views/editoras_view.py (OK)
+
+touch views/formulario_leitor.py (OK)
+touch views/formulario_autor.py (OK)
+touch views/formulario_editora.py (OK)
+
+touch tests/testar_autor_repository.py
+python -m tests.testar_autor_repository
+
+touch tests/testar_editora_repository.py
+python -m tests.testar_editora_repository
+
+touch tests/testar_relacionamento_livros.py
+python -m tests.testar_relacionamento_livros
+
+touch tests/testar_autores_view.py
+python -m tests.testar_autores_view.py
+
+touch tests/testar_editoras_view.py
+python -m tests.testar_editoras_view
+
+# Compilação 2
+# AtualizAR o arquivo de dependências
+pip freeze > requirements.txt
+# excluir a compilação anterior
+rm -rf build dist
+# gerar nova compilação
+pyinstaller --windowed --name Biblioteca \
+    --add-data "styles/estilo.qss:styles" \
+    main.py
+# ou
+rm -rf build dist
+pyinstaller Biblioteca.spec
+``` 
+# Evolução 4
+```sh
+# migração
+touch database/migrations/m006_criar_tabela_exemplares.py
+touch database/migrations/m007_adicionar_exemplar_id_emprestimos.py
+# model
+touch models/exemplar.py
+# repositories
+touch repositories/exemplar_repository.py
+# teste
+touch tests/testar_exemplar_repository.py
+touch tests/testar_buscar_livro_por_id.py
+touch tests/testar_exemplar_service.py
+touch tests/testar_excluir_exemplar.py
+
+# services
+touch services/exemplar_service.py
+
+touch views/exemplares_view.py
+# analise da sintatica
+python -m py_compile views/exemplares_view.py
+
+git add .
+git commit -m "novos modulos exemplares e refatoração"
 git push -u origin main

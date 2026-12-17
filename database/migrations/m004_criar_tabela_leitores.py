@@ -1,3 +1,4 @@
+# database/migrations/m004_criar_tabela_leitores.py
 def up(conn):
 
     conn.execute("""

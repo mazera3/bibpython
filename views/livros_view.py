@@ -54,6 +54,10 @@ class LivrosView(QWidget):
         btn_editar = QPushButton("Editar")
         btn_editar.clicked.connect(self.editar_livro)
 
+        # Botão Gerenciar exemplares
+        btn_exemplares = QPushButton("Gerenciar exemplares")
+        btn_exemplares.clicked.connect(self.gerenciar_exemplares)
+
         # Botão Excluir
         btn_excluir = QPushButton("Excluir")
         btn_excluir.setObjectName("btnExcluir")
@@ -82,6 +86,7 @@ class LivrosView(QWidget):
         # Adicionando os botões
         barra_ferramentas.addWidget(btn_novo)
         barra_ferramentas.addWidget(btn_editar)
+        barra_ferramentas.addWidget(btn_exemplares)
         barra_ferramentas.addWidget(btn_excluir)
         barra_ferramentas.addLayout(layout_pesquisa)
         barra_ferramentas.addWidget(btn_atualizar)
@@ -145,7 +150,7 @@ class LivrosView(QWidget):
 
             self.tabela.setItem(linha, 1, QTableWidgetItem(livro.titulo))
 
-            self.tabela.setItem(linha, 2, QTableWidgetItem(livro.autor))
+            self.tabela.setItem(linha, 2, QTableWidgetItem(livro.autor_nome))
 
             self.tabela.setItem(linha, 3, QTableWidgetItem(livro.isbn))
 
@@ -380,3 +385,27 @@ class LivrosView(QWidget):
         layout.addWidget(botoes)
 
         dialogo.exec()
+
+    # --------------------------------------------------
+    # GERENCIAMENTO DE EXEMPLARES
+    # --------------------------------------------------
+
+    def gerenciar_exemplares(self):
+
+        linha = self.tabela.currentRow()
+
+        if linha < 0:
+            self.mostrar_aviso("Selecione um livro para gerenciar seus exemplares.")
+            return
+
+        livro_id = int(self.tabela.item(linha, 0).text())
+
+        livro = self.repository.buscar_por_id(livro_id)
+
+        if not livro:
+            self.mostrar_aviso("Não foi possível localizar o livro.")
+            return
+
+        janela_principal = self.window()
+
+        janela_principal.mostrar_exemplares(livro)

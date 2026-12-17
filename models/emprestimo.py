@@ -1,3 +1,4 @@
+# models/emprestimo.py
 class Emprestimo:
 
     def __init__(
@@ -9,18 +10,24 @@ class Emprestimo:
         data_devolucao=None,
         id=None,
         livro_titulo="",
+        livro_autor="",
         leitor_nome="",
+        exemplar_id=None,
+        tombo="",
     ):
 
         self.id = id
         self.livro_id = livro_id
         self.leitor_id = leitor_id
+        self.exemplar_id = exemplar_id
+        self.tombo = tombo
         self.data_emprestimo = data_emprestimo
         self.data_prevista = data_prevista
         self.data_devolucao = data_devolucao
 
         # Informações complementares
         self.livro_titulo = livro_titulo
+        self.livro_autor = livro_autor
         self.leitor_nome = leitor_nome
 
     @property

@@ -1,10 +1,17 @@
-from . import m001_criar_tabela_livros
-from . import m002_criar_tabela_leitores
-from . import m003_criar_tabela_emprestimos
+from . import m001_criar_tabela_autores
+from . import m002_criar_tabela_editoras
+from . import m003_criar_tabela_livros
+from . import m004_criar_tabela_leitores
+from . import m005_criar_tabela_emprestimos
+from . import m006_criar_tabela_exemplares
+from . import m007_adicionar_exemplar_id_emprestimos
 
-# A ordem é importante
 MIGRATIONS = [
-    ("m001_criar_tabela_livros", m001_criar_tabela_livros),
-    ("m002_criar_tabela_leitores", m002_criar_tabela_leitores),
-    ("m003_criar_tabela_emprestimos", m003_criar_tabela_emprestimos),
+    ("m001_criar_tabela_autores", m001_criar_tabela_autores),
+    ("m002_criar_tabela_editoras", m002_criar_tabela_editoras),
+    ("m003_criar_tabela_livros", m003_criar_tabela_livros),
+    ("m004_criar_tabela_leitores", m004_criar_tabela_leitores),
+    ("m005_criar_tabela_emprestimos", m005_criar_tabela_emprestimos),
+    ("m006_criar_tabela_exemplares", m006_criar_tabela_exemplares),
+    ("m007_adicionar_exemplar_id_emprestimos", m007_adicionar_exemplar_id_emprestimos),
 ]

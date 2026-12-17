@@ -18,21 +18,22 @@ class EmprestimoRepository:
 
         with self.db.conectar() as conn:
 
-            # Verificar se o livro existe e está disponível
-            livro = conn.execute(
+            # Verificar se o exemplar existe e pertence ao livro
+            exemplar = conn.execute(
                 """
-                SELECT status
-                FROM livros
+                SELECT id, status
+                FROM exemplares
                 WHERE id = ?
+                AND livro_id = ?
                 """,
-                (emprestimo.livro_id,),
+                (emprestimo.exemplar_id, emprestimo.livro_id),
             ).fetchone()
 
-            if not livro:
-                raise ValueError("Livro não encontrado.")
+            if not exemplar:
+                raise ValueError("Exemplar não encontrado para este livro.")
 
-            if livro[0] != "Disponível":
-                raise ValueError("Este livro não está disponível.")
+            if exemplar[1] != "Disponível":
+                raise ValueError("Este exemplar não está disponível.")
 
             # Verificar se o leitor existe
             leitor = conn.execute(
@@ -55,28 +56,30 @@ class EmprestimoRepository:
                     leitor_id,
                     data_emprestimo,
                     data_prevista,
-                    data_devolucao
+                    data_devolucao,
+                    exemplar_id
                 )
-                VALUES (?, ?, ?, ?, NULL)
+                VALUES (?, ?, ?, ?, NULL, ?)
                 """,
                 (
                     emprestimo.livro_id,
                     emprestimo.leitor_id,
                     emprestimo.data_emprestimo,
                     emprestimo.data_prevista,
+                    emprestimo.exemplar_id,
                 ),
             )
 
             emprestimo.id = cursor.lastrowid
 
-            # Atualizar status do livro
+            # Atualizar status do exemplar
             conn.execute(
                 """
-                UPDATE livros
+                UPDATE exemplares
                 SET status = 'Emprestado'
                 WHERE id = ?
                 """,
-                (emprestimo.livro_id,),
+                (emprestimo.exemplar_id,),
             )
 
         return emprestimo
@@ -98,16 +101,25 @@ class EmprestimoRepository:
                     e.data_prevista,
                     e.data_devolucao,
                     l.titulo,
-                    r.nome
+                    a.nome,
+                    r.nome,
+                    e.exemplar_id,
+                    ex.tombo
 
                 FROM emprestimos e
 
                 INNER JOIN livros l
                     ON l.id = e.livro_id
 
+                INNER JOIN autores a
+                        ON a.id = l.id_autor
+        
                 INNER JOIN leitores r
                     ON r.id = e.leitor_id
 
+                LEFT JOIN exemplares ex
+                    ON ex.id = e.exemplar_id
+    
                 ORDER BY e.id DESC
                 """).fetchall()
 
@@ -130,16 +142,25 @@ class EmprestimoRepository:
                     e.data_prevista,
                     e.data_devolucao,
                     l.titulo,
-                    r.nome
+                    a.nome,
+                    r.nome,
+                    e.exemplar_id,
+                    ex.tombo
 
                 FROM emprestimos e
 
                 INNER JOIN livros l
                     ON l.id = e.livro_id
 
+                INNER JOIN autores a
+                        ON a.id = l.id_autor
+        
                 INNER JOIN leitores r
                     ON r.id = e.leitor_id
 
+                LEFT JOIN exemplares ex
+                    ON ex.id = e.exemplar_id
+    
                 WHERE e.data_devolucao IS NULL
 
                 ORDER BY e.data_prevista
@@ -167,16 +188,25 @@ class EmprestimoRepository:
                     e.data_prevista,
                     e.data_devolucao,
                     l.titulo,
-                    r.nome
+                    a.nome,
+                    r.nome,
+                    e.exemplar_id,
+                    ex.tombo
 
                 FROM emprestimos e
 
                 INNER JOIN livros l
                     ON l.id = e.livro_id
 
+                INNER JOIN autores a
+                        ON a.id = l.id_autor
+        
                 INNER JOIN leitores r
                     ON r.id = e.leitor_id
 
+                LEFT JOIN exemplares ex
+                    ON ex.id = e.exemplar_id
+    
                 WHERE e.data_devolucao IS NULL
                 AND e.data_prevista < ?
 
@@ -197,7 +227,7 @@ class EmprestimoRepository:
 
             emprestimo = conn.execute(
                 """
-                SELECT livro_id
+                SELECT exemplar_id
                 FROM emprestimos
                 WHERE id = ?
                 AND data_devolucao IS NULL
@@ -208,7 +238,7 @@ class EmprestimoRepository:
             if not emprestimo:
                 return False
 
-            livro_id = emprestimo[0]
+            exemplar_id = emprestimo[0]
 
             # Registrar data da devolução
             conn.execute(
@@ -223,15 +253,17 @@ class EmprestimoRepository:
                 ),
             )
 
-            # Liberar livro
-            conn.execute(
-                """
-                UPDATE livros
-                SET status = 'Disponível'
-                WHERE id = ?
-                """,
-                (livro_id,),
-            )
+            # Liberar exemplar, se houver
+            if exemplar_id is not None:
+
+                conn.execute(
+                    """
+                    UPDATE exemplares
+                    SET status = 'Disponível'
+                    WHERE id = ?
+                    """,
+                    (exemplar_id,),
+                )
 
         return True
 
@@ -253,7 +285,10 @@ class EmprestimoRepository:
                 data_prevista=registro[4],
                 data_devolucao=registro[5],
                 livro_titulo=registro[6],
-                leitor_nome=registro[7],
+                livro_autor=registro[7],
+                leitor_nome=registro[8],
+                exemplar_id=registro[9],
+                tombo=registro[10],
             )
 
             emprestimos.append(emprestimo)

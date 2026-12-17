@@ -59,8 +59,8 @@ class EmprestimosView(QWidget):
         btn_novo.clicked.connect(self.novo_emprestimo)
 
         # Registrar devolução
-        btn_devolucao = QPushButton("Registrar Devolução")
-        btn_devolucao.clicked.connect(self.registrar_devolucao)
+        self.btn_devolucao = QPushButton("Registrar Devolução")
+        self.btn_devolucao.clicked.connect(self.registrar_devolucao)
 
         # Filtro
         self.combo_filtro = QComboBox()
@@ -81,7 +81,7 @@ class EmprestimosView(QWidget):
         btn_atualizar.clicked.connect(self.carregar_emprestimos)
 
         barra_ferramentas.addWidget(btn_novo)
-        barra_ferramentas.addWidget(btn_devolucao)
+        barra_ferramentas.addWidget(self.btn_devolucao)
         barra_ferramentas.addStretch()
         barra_ferramentas.addWidget(QLabel("Situação:"))
         barra_ferramentas.addWidget(self.combo_filtro)
@@ -105,12 +105,13 @@ class EmprestimosView(QWidget):
 
         self.tabela.verticalHeader().setVisible(False)
 
-        self.tabela.setColumnCount(7)
+        self.tabela.setColumnCount(8)
 
         self.tabela.setHorizontalHeaderLabels(
             [
                 "ID",
                 "Livro",
+                "Autor",
                 "Leitor",
                 "Empréstimo",
                 "Prevista",
@@ -182,21 +183,25 @@ class EmprestimosView(QWidget):
 
             self.tabela.setItem(linha, 1, QTableWidgetItem(emprestimo.livro_titulo))
 
-            self.tabela.setItem(linha, 2, QTableWidgetItem(emprestimo.leitor_nome))
+            self.tabela.setItem(linha, 2, QTableWidgetItem(emprestimo.livro_autor))
+
+            self.tabela.setItem(linha, 3, QTableWidgetItem(emprestimo.leitor_nome))
 
             self.tabela.setItem(
                 linha,
-                3,
+                4,
                 QTableWidgetItem(self.formatar_data(emprestimo.data_emprestimo)),
-            )
-
-            self.tabela.setItem(
-                linha, 4, QTableWidgetItem(self.formatar_data(emprestimo.data_prevista))
             )
 
             self.tabela.setItem(
                 linha,
                 5,
+                QTableWidgetItem(self.formatar_data(emprestimo.data_prevista)),
+            )
+
+            self.tabela.setItem(
+                linha,
+                6,
                 QTableWidgetItem(
                     self.formatar_data(emprestimo.data_devolucao)
                     if emprestimo.data_devolucao
@@ -230,7 +235,7 @@ class EmprestimosView(QWidget):
             item_situacao.setBackground(QColor(fundo))
             item_situacao.setForeground(QColor(texto))
 
-            self.tabela.setItem(linha, 6, item_situacao)
+            self.tabela.setItem(linha, 7, item_situacao)
 
         self.tabela.clearSelection()
         self.tabela.setCurrentCell(-1, -1)
@@ -289,7 +294,8 @@ class EmprestimosView(QWidget):
         emprestimo_id = int(self.tabela.item(linha, 0).text())
 
         emprestimo = next(
-            (item for item in self.emprestimos if item.id == emprestimo_id), None
+            (item for item in self.emprestimos if item.id == emprestimo_id),
+            None,
         )
 
         if not emprestimo:
@@ -306,7 +312,8 @@ class EmprestimosView(QWidget):
             "Confirmar devolução",
             (
                 f"Confirmar a devolução do livro:\n\n"
-                f"{emprestimo.livro_titulo}\n\n"
+                f"{emprestimo.livro_titulo}\n"
+                f"Autor: {emprestimo.livro_autor}\n\n"
                 f"Leitor: {emprestimo.leitor_nome}"
             ),
             QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
@@ -326,7 +333,9 @@ class EmprestimosView(QWidget):
             else:
 
                 QMessageBox.warning(
-                    self, "Atenção", "Não foi possível registrar a devolução."
+                    self,
+                    "Atenção",
+                    "Não foi possível registrar a devolução.",
                 )
 
     # --------------------------------------------------

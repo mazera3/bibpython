@@ -1,3 +1,4 @@
+# services/relatorio_pdf.py
 from datetime import datetime
 from xml.sax.saxutils import escape
 
@@ -52,7 +53,10 @@ class RelatorioPDF:
         )
 
         estilo_celula = ParagraphStyle(
-            "CelulaTabela", parent=estilos["Normal"], fontSize=8, leading=10
+            "CelulaTabela",
+            parent=estilos["Normal"],
+            fontSize=8,
+            leading=10,
         )
 
         conteudo = []
@@ -73,10 +77,16 @@ class RelatorioPDF:
             ["Total de livros", estatisticas["total"]],
             ["Disponíveis", estatisticas["disponiveis"]],
             ["Emprestados", estatisticas["emprestados"]],
-            ["Percentual emprestado", f'{estatisticas["percentual_emprestados"]}%'],
+            [
+                "Percentual emprestado",
+                f'{estatisticas["percentual_emprestados"]}%',
+            ],
         ]
 
-        tabela_estatisticas = Table(dados_estatisticas, colWidths=[65 * mm, 35 * mm])
+        tabela_estatisticas = Table(
+            dados_estatisticas,
+            colWidths=[65 * mm, 35 * mm],
+        )
 
         tabela_estatisticas.setStyle(
             TableStyle(
@@ -98,14 +108,16 @@ class RelatorioPDF:
         # Relação de livros
         conteudo.append(Paragraph("Relação de livros cadastrados", estilo_secao))
 
-        dados_livros = [["ID", "Título", "Autor", "ISBN", "Ano", "Status"]]
+        dados_livros = [["ID", "Título", "Autor", "Editora", "ISBN", "Ano", "Status"]]
 
         for livro in livros:
+
             dados_livros.append(
                 [
                     str(livro.id),
                     Paragraph(escape(str(livro.titulo)), estilo_celula),
-                    Paragraph(escape(str(livro.autor)), estilo_celula),
+                    Paragraph(escape(str(livro.autor_nome or "-")), estilo_celula),
+                    Paragraph(escape(str(livro.editora_nome or "-")), estilo_celula),
                     Paragraph(escape(str(livro.isbn or "-")), estilo_celula),
                     str(livro.ano or "-"),
                     str(livro.status),
@@ -113,11 +125,21 @@ class RelatorioPDF:
             )
 
         if not livros:
-            dados_livros.append(["-", "Nenhum livro cadastrado", "-", "-", "-", "-"])
+            dados_livros.append(
+                ["-", "Nenhum livro cadastrado", "-", "-", "-", "-", "-"]
+            )
 
         tabela_livros = Table(
             dados_livros,
-            colWidths=[15 * mm, 65 * mm, 55 * mm, 45 * mm, 20 * mm, 35 * mm],
+            colWidths=[
+                12 * mm,
+                55 * mm,
+                43 * mm,
+                43 * mm,
+                42 * mm,
+                18 * mm,
+                22 * mm,
+            ],
             repeatRows=1,
         )
 

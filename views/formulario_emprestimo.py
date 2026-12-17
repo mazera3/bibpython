@@ -15,6 +15,7 @@ from PySide6.QtCore import QDate
 from models.emprestimo import Emprestimo
 from repositories.livro_repository import LivroRepository
 from repositories.leitor_repository import LeitorRepository
+from repositories.exemplar_repository import ExemplarRepository
 
 
 class FormularioEmprestimo(QDialog):
@@ -25,6 +26,7 @@ class FormularioEmprestimo(QDialog):
 
         self.livros_repository = LivroRepository()
         self.leitores_repository = LeitorRepository()
+        self.exemplares_repository = ExemplarRepository()
 
         self.emprestimo = None
 
@@ -36,7 +38,7 @@ class FormularioEmprestimo(QDialog):
         formulario = QFormLayout()
 
         # --------------------------------------------------
-        # LIVROS DISPONÍVEIS
+        # LIVROS
         # --------------------------------------------------
 
         self.combo_livros = QComboBox()
@@ -45,13 +47,34 @@ class FormularioEmprestimo(QDialog):
 
         for livro in livros:
 
-            if livro.status == "Disponível":
+            exemplares = self.exemplares_repository.listar_por_livro(livro.id)
 
-                texto = f"{livro.titulo} - {livro.autor}"
+            disponiveis = [
+                exemplar for exemplar in exemplares if exemplar.status == "Disponível"
+            ]
+
+            if disponiveis:
+
+                texto = f"{livro.titulo} - {livro.autor_nome}"
+
+                if livro.codigo:
+                    texto += f" (Código: {livro.codigo})"
 
                 self.combo_livros.addItem(texto, livro.id)
 
         formulario.addRow("Livro:", self.combo_livros)
+
+        # --------------------------------------------------
+        # EXEMPLARES DISPONÍVEIS
+        # --------------------------------------------------
+
+        self.combo_exemplares = QComboBox()
+
+        formulario.addRow("Exemplar:", self.combo_exemplares)
+
+        self.combo_livros.currentIndexChanged.connect(self.carregar_exemplares)
+
+        self.carregar_exemplares()
 
         # --------------------------------------------------
         # LEITORES
@@ -122,6 +145,7 @@ class FormularioEmprestimo(QDialog):
 
         livro_id = self.combo_livros.currentData()
         leitor_id = self.combo_leitores.currentData()
+        exemplar_id = self.combo_exemplares.currentData()
 
         if livro_id is None:
             QMessageBox.warning(
@@ -131,6 +155,14 @@ class FormularioEmprestimo(QDialog):
 
         if leitor_id is None:
             QMessageBox.warning(self, "Atenção", "Não existem leitores cadastrados.")
+            return
+
+        if exemplar_id is None:
+            QMessageBox.warning(
+                self,
+                "Atenção",
+                "Não existem exemplares disponíveis para este livro.",
+            )
             return
 
         data_emprestimo = self.data_emprestimo.date().toPython()
@@ -151,6 +183,27 @@ class FormularioEmprestimo(QDialog):
             leitor_id=leitor_id,
             data_emprestimo=data_emprestimo.isoformat(),
             data_prevista=data_prevista.isoformat(),
+            exemplar_id=exemplar_id,
         )
 
         self.accept()
+
+    def carregar_exemplares(self):
+
+        self.combo_exemplares.clear()
+
+        livro_id = self.combo_livros.currentData()
+
+        if livro_id is None:
+            return
+
+        exemplares = self.exemplares_repository.listar_por_livro(livro_id)
+
+        for exemplar in exemplares:
+
+            if exemplar.status == "Disponível":
+
+                self.combo_exemplares.addItem(
+                    f"Tombo: {exemplar.tombo}",
+                    exemplar.id,
+                )

@@ -1,3 +1,4 @@
+# views/janela_principal.py
 import sys
 
 from PySide6.QtCore import Qt
@@ -10,6 +11,7 @@ from PySide6.QtWidgets import (
     QPushButton,
     QStackedWidget,
     QButtonGroup,
+    QToolButton,
 )
 
 from views.livros_view import LivrosView
@@ -18,6 +20,9 @@ from views.emprestimos_view import EmprestimosView
 from views.inicio_view import InicioView
 from views.janela_relatorios import JanelaRelatorios
 from views.sistema_view import SistemaView
+from views.autores_view import AutoresView
+from views.editoras_view import EditorasView
+from views.exemplares_view import ExemplaresView
 
 
 class JanelaPrincipal(QMainWindow):
@@ -49,7 +54,7 @@ class JanelaPrincipal(QMainWindow):
         layout_menu.setContentsMargins(12, 20, 12, 20)
         layout_menu.setSpacing(10)
 
-        titulo_menu = QLabel("BIBLIOTECA")
+        titulo_menu = QLabel("📖 BIBLIOTECA")
         titulo_menu.setObjectName("tituloMenu")
         titulo_menu.setAlignment(Qt.AlignmentFlag.AlignCenter)
 
@@ -62,30 +67,40 @@ class JanelaPrincipal(QMainWindow):
 
         self.botoes_menu = []
 
-        opcoes = [
-            "Início",
-            "Empréstimos",
-            "Livros",
-            "Leitores",
-            "Relatórios",
-            "Sistema",
-        ]
+        # Botão Início
+        self.adicionar_botao_menu(layout_menu, "🏠  INÍCIO", 0)
 
-        for indice, texto in enumerate(opcoes):
+        # Botão Empréstimos
+        self.adicionar_botao_menu(layout_menu, "💰  EMPRÉSTIMOS", 1)
 
-            botao = QPushButton(texto)
-            botao.setObjectName("btnMenu")
-            botao.setCheckable(True)
-            botao.setCursor(Qt.CursorShape.PointingHandCursor)
+        # Submenu Cadastros
+        self.btn_cadastros = QPushButton("📑  CADASTROS  ▼")
+        self.btn_cadastros.setObjectName("btnMenu")
+        self.btn_cadastros.setCursor(Qt.CursorShape.PointingHandCursor)
 
-            botao.clicked.connect(
-                lambda checked=False, i=indice: self.mostrar_pagina(i)
-            )
+        layout_menu.addWidget(self.btn_cadastros)
 
-            self.grupo_menu.addButton(botao)
-            self.botoes_menu.append(botao)
+        # Área dos itens do submenu
+        self.submenu_cadastros = QWidget()
 
-            layout_menu.addWidget(botao)
+        layout_submenu = QVBoxLayout(self.submenu_cadastros)
+        layout_submenu.setContentsMargins(15, 0, 0, 0)
+        layout_submenu.setSpacing(5)
+
+        self.adicionar_botao_menu(layout_submenu, "📚  Livros", 2)
+        self.adicionar_botao_menu(layout_submenu, "👤  Autores", 3)
+        self.adicionar_botao_menu(layout_submenu, "📝  Editoras", 4)
+        self.adicionar_botao_menu(layout_submenu, "👥  Leitores", 5)
+
+        layout_menu.addWidget(self.submenu_cadastros)
+
+        self.submenu_cadastros.setVisible(False)
+
+        self.btn_cadastros.clicked.connect(self.alternar_submenu_cadastros)
+
+        # Demais opções
+        self.adicionar_botao_menu(layout_menu, "📊  RELATÓRIOS", 6)
+        self.adicionar_botao_menu(layout_menu, "⚒️  SISTEMA", 7)
 
         layout_menu.addStretch()
 
@@ -113,6 +128,15 @@ class JanelaPrincipal(QMainWindow):
         # Livros
         self.livros_view = LivrosView()
 
+        # Exemplares
+        self.exemplares_view = ExemplaresView()
+
+        # Autores
+        self.autores_view = AutoresView()
+
+        # Editoras
+        self.editoras_view = EditorasView()
+
         # Leitores
         self.leitores_view = LeitoresView()
 
@@ -126,9 +150,14 @@ class JanelaPrincipal(QMainWindow):
         self.paginas.addWidget(self.inicio_view)
         self.paginas.addWidget(self.emprestimos_view)
         self.paginas.addWidget(self.livros_view)
+        self.paginas.addWidget(self.autores_view)
+        self.paginas.addWidget(self.editoras_view)
         self.paginas.addWidget(self.leitores_view)
         self.paginas.addWidget(self.relatorios_view)
         self.paginas.addWidget(self.sistema_view)
+        self.paginas.addWidget(self.exemplares_view)
+        # sinal de retorno
+        self.exemplares_view.voltar_solicitado.connect(lambda: self.mostrar_pagina(2))
 
         layout_conteudo.addWidget(self.paginas, stretch=1)
 
@@ -185,5 +214,51 @@ class JanelaPrincipal(QMainWindow):
         elif indice == 2:  # Livros
             self.livros_view.carregar_livros()
 
-        elif indice == 3:  # Leitores
+        elif indice == 3:  # Autores
+            self.autores_view.carregar_autores()
+
+        elif indice == 4:  # Editoras
+            self.editoras_view.carregar_editoras()
+
+        elif indice == 5:  # Leitores
             self.leitores_view.carregar_leitores()
+
+        # Manter o submenu aberto quando uma tela de cadastro estiver ativa
+        if indice in (2, 3, 4, 5):
+
+            self.submenu_cadastros.setVisible(True)
+            self.btn_cadastros.setText("📑  CADASTROS  ▼")
+
+    def adicionar_botao_menu(self, layout, texto, indice):
+
+        botao = QPushButton(texto)
+        botao.setObjectName("btnMenu")
+        botao.setCheckable(True)
+        botao.setCursor(Qt.CursorShape.PointingHandCursor)
+
+        botao.clicked.connect(lambda checked=False, i=indice: self.mostrar_pagina(i))
+
+        self.grupo_menu.addButton(botao)
+        self.botoes_menu.append(botao)
+
+        layout.addWidget(botao)
+
+    def alternar_submenu_cadastros(self):
+
+        visivel = not self.submenu_cadastros.isVisible()
+
+        self.submenu_cadastros.setVisible(visivel)
+
+        self.btn_cadastros.setText(
+            "📑  CADASTROS  ▼" if visivel else "📑  CADASTROS  ▶"
+        )
+
+    # mostra exemplares
+    def mostrar_exemplares(self, livro):
+
+        self.exemplares_view.carregar_livro(livro)
+
+        self.paginas.setCurrentWidget(self.exemplares_view)
+
+        # Mantém Livros selecionado no menu lateral
+        self.botoes_menu[2].setChecked(True)

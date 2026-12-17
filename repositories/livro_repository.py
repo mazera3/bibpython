@@ -1,3 +1,4 @@
+# repositories/livro_repository.py
 from database.conexao import BancoDados
 from models.livro import Livro
 
@@ -8,21 +9,76 @@ class LivroRepository:
 
         self.db = BancoDados()
 
-    # metodo adicionar
+    # Converte registro do banco em objeto Livro
+    def _converter_registro(self, registro):
+
+        return Livro(
+            id=registro[0],
+            titulo=registro[1],
+            id_autor=registro[2],
+            id_editora=registro[3],
+            isbn=registro[4] or "",
+            ano=registro[5] or "",
+            codigo=registro[6] or "",
+            sinopse=registro[7] or "",
+            status=registro[8],
+            autor_nome=registro[9],
+            editora_nome=registro[10] or "",
+        )
+
+    # Consulta base com relacionamentos
+    def _consulta_base(self):
+
+        return """
+            SELECT
+                l.id,
+                l.titulo,
+                l.id_autor,
+                l.id_editora,
+                l.isbn,
+                l.ano,
+                l.codigo,
+                l.sinopse,
+                l.status,
+                a.nome AS autor_nome,
+                e.nome AS editora_nome
+
+            FROM livros l
+
+            INNER JOIN autores a
+                ON a.id = l.id_autor
+
+            LEFT JOIN editoras e
+                ON e.id = l.id_editora
+        """
+
+    # Adicionar
     def adicionar(self, livro: Livro):
 
         with self.db.conectar() as conn:
 
             cursor = conn.execute(
                 """
-                INSERT INTO livros (titulo, autor, isbn, ano, status)
-                VALUES (?, ?, ?, ?, 'Disponível')
+                INSERT INTO livros (
+                    titulo,
+                    id_autor,
+                    id_editora,
+                    isbn,
+                    ano,
+                    codigo,
+                    sinopse,
+                    status
+                )
+                VALUES (?, ?, ?, ?, ?, ?, ?, 'Disponível')
                 """,
                 (
                     livro.titulo,
-                    livro.autor,
+                    livro.id_autor,
+                    livro.id_editora,
                     livro.isbn,
                     livro.ano,
+                    livro.codigo,
+                    livro.sinopse,
                 ),
             )
 
@@ -31,83 +87,68 @@ class LivroRepository:
 
         return livro
 
-    # metodo listar
+    # Listar
     def listar(self):
 
         with self.db.conectar() as conn:
 
-            cursor = conn.execute("""
-                SELECT
-                    id,
-                    titulo,
-                    autor,
-                    isbn,
-                    ano,
-                    status
-                FROM livros
-                ORDER BY titulo
-            """)
+            cursor = conn.execute(self._consulta_base() + """
+                    ORDER BY l.titulo
+                """)
 
             registros = cursor.fetchall()
 
-        livros = []
+        return [self._converter_registro(registro) for registro in registros]
 
-        for registro in registros:
-
-            livro = Livro(
-                id=registro[0],
-                titulo=registro[1],
-                autor=registro[2],
-                isbn=registro[3] or "",
-                ano=registro[4] or "",
-                status=registro[5],
-            )
-
-            livros.append(livro)
-
-        return livros
-
-    # metodo buscar
+    # Buscar
     def buscar(self, termo):
 
         with self.db.conectar() as conn:
 
             cursor = conn.execute(
-                """
-                SELECT
-                    id,
-                    titulo,
-                    autor,
-                    isbn,
-                    ano,
-                    status
-                FROM livros
-                WHERE titulo LIKE ? OR autor LIKE ? OR isbn LIKE ?
-                ORDER BY titulo
-            """,
-                (f"%{termo}%", f"%{termo}%", f"%{termo}%"),
+                self._consulta_base() + """
+                    WHERE
+                        l.titulo LIKE ?
+                        OR a.nome LIKE ?
+                        OR e.nome LIKE ?
+                        OR l.isbn LIKE ?
+                        OR l.codigo LIKE ?
+
+                    ORDER BY l.titulo
+                """,
+                (
+                    f"%{termo}%",
+                    f"%{termo}%",
+                    f"%{termo}%",
+                    f"%{termo}%",
+                    f"%{termo}%",
+                ),
             )
 
             registros = cursor.fetchall()
 
-        livros = []
+        return [self._converter_registro(registro) for registro in registros]
 
-        for registro in registros:
+    # Buscar por id
+    def buscar_por_id(self, livro_id):
 
-            livro = Livro(
-                id=registro[0],
-                titulo=registro[1],
-                autor=registro[2],
-                isbn=registro[3] or "",
-                ano=registro[4] or "",
-                status=registro[5],
+        with self.db.conectar() as conn:
+
+            cursor = conn.execute(
+                self._consulta_base() + """
+                    WHERE l.id = ?
+                """,
+                (livro_id,),
             )
 
-            livros.append(livro)
+            registro = cursor.fetchone()
 
-        return livros
+            if registro is None:
+                return None
 
-    # atualizar
+            return self._converter_registro(registro)
+
+    # Atualizar
     def atualizar(self, livro: Livro):
 
         with self.db.conectar() as conn:
@@ -117,23 +158,30 @@ class LivroRepository:
                 UPDATE livros
                 SET
                     titulo = ?,
-                    autor = ?,
+                    id_autor = ?,
+                    id_editora = ?,
                     isbn = ?,
-                    ano = ?
+                    ano = ?,
+                    codigo = ?,
+                    sinopse = ?
+
                 WHERE id = ?
                 """,
                 (
                     livro.titulo,
-                    livro.autor,
+                    livro.id_autor,
+                    livro.id_editora,
                     livro.isbn,
                     livro.ano,
+                    livro.codigo,
+                    livro.sinopse,
                     livro.id,
                 ),
             )
 
             return cursor.rowcount > 0
 
-    # metodo excluir
+    # Excluir
     def excluir(self, livro_id):
 
         with self.db.conectar() as conn:
@@ -142,20 +190,18 @@ class LivroRepository:
                 """
                 DELETE FROM livros
                 WHERE id = ?
-            """,
+                """,
                 (livro_id,),
             )
 
             return cursor.rowcount > 0
 
-    # estatísticas
+    # Estatísticas
     def obter_estatisticas(self):
 
         with self.db.conectar() as conn:
 
-            cursor = conn.cursor()
-
-            cursor.execute("""
+            cursor = conn.execute("""
                 SELECT
                     COUNT(*) AS total,
 
