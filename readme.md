@@ -136,7 +136,7 @@ pip freeze > requirements.txt
 pyinstaller --version
 
 # Gerar o executavel
-pyinstaller --noconfirm --clean --windowed --name BibliotecaApp --add-data "styles:styles" main.py
+pyinstaller --noconfirm --clean --windowed --name Biblioteca --onefile --add-data "styles:styles" main.py
 ``` 
 # Evolução 2
 ```sh
@@ -269,18 +269,35 @@ python -m tests.testar_autores_view.py
 touch tests/testar_editoras_view.py
 python -m tests.testar_editoras_view
 
-# Compilação 2
-# AtualizAR o arquivo de dependências
+# ********** COMPILAÇÃO NO LINUX ********** 
+# Atualizar o arquivo de dependências
 pip freeze > requirements.txt
 # excluir a compilação anterior
 rm -rf build dist
+rm Biblioteca.spec
 # gerar nova compilação
-pyinstaller --windowed --name Biblioteca \
-    --add-data "styles/estilo.qss:styles" \
-    main.py
+# --onedir: gera um executável pequeno acompanhado da pasta _internal.
+# -- onefile: reúne o interpretador Python, as bibliotecas e os arquivos necessários em um único executável.
+pyinstaller --noconfirm --clean --windowed --name Biblioteca --onefile --add-data "styles:styles" main.py
 # ou
 rm -rf build dist
 pyinstaller Biblioteca.spec
+
+# ********** COMPILAÇÃO NO WINDOWS **********
+# Atualizar o arquivo de dependências
+pip freeze > requirements.txt
+# excluir a compilação anterior
+Remove-Item -Recurse -Force .\build, .\dist
+Remove-Item -Force .\Biblioteca.spec
+# no terminal executar
+pyinstaller --clean --noconfirm --windowed --name Biblioteca --onefile --icon=biblioteca.ico --add-data "styles:styles" main.py
+# copiar para pacote-windows
+cp dist/Biblioteca.exe pacote-windows/
+# Criar o script do instalador e compilar
+instalador.iss
+# usar Inno Setup para gerar instalador
+https://jrsoftware.org/inno-setup/downloads
+
 ``` 
 # Evolução 4
 ```sh
@@ -306,4 +323,53 @@ python -m py_compile views/exemplares_view.py
 
 git add .
 git commit -m "novos modulos exemplares e refatoração"
+git push -u origin main
+```
+# para gerar um instalador no linux
+```sh
+mkdir -p pacote-biblioteca/DEBIAN
+mkdir -p pacote-biblioteca/opt/biblioteca
+mkdir -p pacote-biblioteca/usr/share/applications
+# copiuar arquivo gerado
+cp dist/Biblioteca pacote-biblioteca/opt/biblioteca/
+nano pacote-biblioteca/DEBIAN/control
+touch pacote-biblioteca/usr/share/applications/biblioteca.desktop
+
+mkdir -p pacote-biblioteca/usr/share/icons/hicolor/{16x16,32x32,48x48,256x256}/apps
+
+# icones
+cp icon-16.png pacote-biblioteca/usr/share/icons/hicolor/16x16/apps/
+mv pacote-biblioteca/usr/share/icons/hicolor/16x16/apps/icon-16.png pacote-biblioteca/usr/share/icons/hicolor/16x16/apps/biblioteca.png
+
+cp icon-32.png pacote-biblioteca/usr/share/icons/hicolor/32x32/apps/
+mv pacote-biblioteca/usr/share/icons/hicolor/32x32/apps/icon-32.png pacote-biblioteca/usr/share/icons/hicolor/32x32/apps/biblioteca.png
+
+cp icon-48.png pacote-biblioteca/usr/share/icons/hicolor/48x48/apps/
+mv pacote-biblioteca/usr/share/icons/hicolor/48x48/apps/icon-48.png pacote-biblioteca/usr/share/icons/hicolor/48x48/apps/biblioteca.png
+
+cp icon-256.png pacote-biblioteca/usr/share/icons/hicolor/256x256/apps/
+mv pacote-biblioteca/usr/share/icons/hicolor/256x256/apps/icon-256.png  pacote-biblioteca/usr/share/icons/hicolor/256x256/apps/biblioteca.png
+# gerar arquivo .deb
+dpkg-deb --build pacote-biblioteca biblioteca_1.0.2_amd64.deb
+
+convert biblioteca.png -resize 256x256 biblioteca.ico
+
+# icones para Windows
+convert biblioteca.png -resize 16x16 icon-16.png
+convert biblioteca.png -resize 32x32 icon-32.png
+convert biblioteca.png -resize 48x48 icon-48.png
+convert biblioteca.png -resize 256x256 icon-256.png
+convert icon-16.png icon-32.png icon-48.png icon-256.png biblioteca.ico
+```
+# Evolução 4: importação
+```sh
+touch services/importacao_service.py
+touch views/importacao_view.py
+
+pip install openpyxl
+pip install odfpy
+touch database/migrations/m008_tornar_data_leitor_opcional.py
+
+git add .
+git commit -m "importação"
 git push -u origin main

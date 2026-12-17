@@ -28,4 +28,5 @@ tests/
 # Arquivos de compilação
 build/
 dist/
-*.spec
+pacote-biblioteca/
+pacote-windows/

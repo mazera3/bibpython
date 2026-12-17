@@ -5,6 +5,7 @@ from . import m004_criar_tabela_leitores
 from . import m005_criar_tabela_emprestimos
 from . import m006_criar_tabela_exemplares
 from . import m007_adicionar_exemplar_id_emprestimos
+from . import m008_tornar_data_leitor_opcional
 
 MIGRATIONS = [
     ("m001_criar_tabela_autores", m001_criar_tabela_autores),
@@ -14,4 +15,5 @@ MIGRATIONS = [
     ("m005_criar_tabela_emprestimos", m005_criar_tabela_emprestimos),
     ("m006_criar_tabela_exemplares", m006_criar_tabela_exemplares),
     ("m007_adicionar_exemplar_id_emprestimos", m007_adicionar_exemplar_id_emprestimos),
+    ("m008_tornar_data_leitor_opcional", m008_tornar_data_leitor_opcional),
 ]

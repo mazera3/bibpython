@@ -34,9 +34,11 @@ class BancoDados:
 
     def executar_migracoes(self):
 
-        with self.conectar() as conn:
+        conn = self.conectar()
 
-            # Tabela responsável pelo controle das migrações
+        try:
+
+            # Cria a tabela de controle
             conn.execute("""
                 CREATE TABLE IF NOT EXISTS migrations (
 
@@ -49,25 +51,54 @@ class BancoDados:
                 )
             """)
 
-            # Consulta migrações já executadas
             executadas = {
                 linha[0]
                 for linha in conn.execute("SELECT migration FROM migrations").fetchall()
             }
 
-            # Executa somente as migrações pendentes
             for nome, migration in MIGRATIONS:
 
-                if nome not in executadas:
+                if nome in executadas:
+                    continue
 
-                    migration.up(conn)
+                if nome == "m008_tornar_data_leitor_opcional":
 
-                    conn.execute(
-                        """
-                        INSERT INTO migrations (migration, executada_em)
-                        VALUES (?, datetime('now', 'localtime'))
+                    # Desativa antes de iniciar a transação
+                    conn.commit()
+                    conn.execute("PRAGMA foreign_keys = OFF")
+
+                migration.up(conn)
+
+                conn.execute(
+                    """
+                    INSERT INTO migrations (migration, executada_em)
+                    VALUES (?, datetime('now', 'localtime'))
                     """,
-                        (nome,),
-                    )
+                    (nome,),
+                )
 
-                    print(f"Migração executada: {nome}")
+                conn.commit()
+
+                if nome == "m008_tornar_data_leitor_opcional":
+
+                    # Reativa depois do commit
+                    conn.execute("PRAGMA foreign_keys = ON")
+
+                    # Verifica integridade dos relacionamentos
+                    problemas = conn.execute("PRAGMA foreign_key_check").fetchall()
+
+                    if problemas:
+                        raise sqlite3.IntegrityError(
+                            f"Problemas nas chaves estrangeiras: {problemas}"
+                        )
+
+                print(f"Migração executada: {nome}")
+
+        except Exception:
+
+            conn.rollback()
+            raise
+
+        finally:
+
+            conn.close()
