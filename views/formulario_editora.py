@@ -1,26 +1,27 @@
 # views/formulario_editora.py
 from PySide6.QtWidgets import (
-    QDialog,
-    QVBoxLayout,
     QFormLayout,
     QLineEdit,
     QDialogButtonBox,
 )
 
 from models.editora import Editora
+from utils.dialogo_overlay import DialogoOverlay
 
 
-class FormularioEditora(QDialog):
+class FormularioEditora(DialogoOverlay):
 
     def __init__(self, editora=None, parent=None):
+
         super().__init__(parent)
 
-        self.editora = editora
+        self.editora_original = editora
 
         self.setWindowTitle("Editar Editora" if editora else "Nova Editora")
-        self.setFixedWidth(400)
 
-        layout = QVBoxLayout(self)
+        self.setDialogWidth(400)
+
+        layout = self.conteudo_layout
 
         formulario = QFormLayout()
 
@@ -45,14 +46,17 @@ class FormularioEditora(QDialog):
         layout.addWidget(botoes)
 
     def salvar(self):
+
         nome = self.campo_nome.text().strip()
 
         if not nome:
             self.campo_nome.setFocus()
             return
 
-        if self.editora:
-            self.editora.nome = nome
+        if self.editora_original:
+            self.editora_original.nome = nome
+            self.editora = self.editora_original
+
         else:
             self.editora = Editora(nome=nome)
 

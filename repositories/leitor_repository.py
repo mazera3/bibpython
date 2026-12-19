@@ -1,4 +1,5 @@
 # repositories/leitor_repository.py
+import sqlite3
 from database.conexao import BancoDados
 from models.leitor import Leitor
 
@@ -9,26 +10,41 @@ class LeitorRepository:
 
         self.db = BancoDados()
 
+    # Normalização
+    def normalizar_nome(self, nome):
+
+        return " ".join(nome.strip().split()).title()
+
     # metodo adicionar
     def adicionar(self, leitor: Leitor):
 
-        with self.db.conectar() as conn:
+        leitor.nome = self.normalizar_nome(leitor.nome)
 
-            cursor = conn.execute(
-                """
-                INSERT INTO leitores (
-                    nome,
-                    matricula,
-                    data
+        try:
+            with self.db.conectar() as conn:
+
+                cursor = conn.execute(
+                    """
+                    INSERT INTO leitores (
+                        nome,
+                        matricula,
+                        data
+                    )
+                    VALUES (?, ?, ?)
+                    """,
+                    (leitor.nome, leitor.matricula, leitor.data),
                 )
-                VALUES (?, ?, ?)
-                """,
-                (leitor.nome, leitor.matricula, leitor.data),
-            )
 
-            leitor.id = cursor.lastrowid
+                leitor.id = cursor.lastrowid
 
-        return leitor
+            return leitor
+
+        except sqlite3.IntegrityError as erro:
+
+            if "leitores.matricula" in str(erro):
+                raise ValueError("Já existe um leitor cadastrado com esta matrícula.")
+
+            raise
 
     # metodo listar
     def listar(self):
@@ -42,7 +58,7 @@ class LeitorRepository:
                     matricula,
                     data
                 FROM leitores
-                ORDER BY nome
+                ORDER BY id
             """)
 
             registros = cursor.fetchall()
@@ -100,6 +116,8 @@ class LeitorRepository:
 
     # atualizar
     def atualizar(self, leitor: Leitor):
+
+        leitor.nome = self.normalizar_nome(leitor.nome)
 
         with self.db.conectar() as conn:
 

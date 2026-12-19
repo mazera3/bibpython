@@ -1,13 +1,14 @@
+# views/formulario_emprestimo.py
 from datetime import date, timedelta
 
 from PySide6.QtWidgets import (
-    QDialog,
     QVBoxLayout,
     QFormLayout,
     QComboBox,
     QDateEdit,
     QDialogButtonBox,
-    QMessageBox,
+    QLabel,
+    QHBoxLayout,
 )
 
 from PySide6.QtCore import QDate
@@ -16,9 +17,10 @@ from models.emprestimo import Emprestimo
 from repositories.livro_repository import LivroRepository
 from repositories.leitor_repository import LeitorRepository
 from repositories.exemplar_repository import ExemplarRepository
+from utils.dialogo_overlay import DialogoOverlay
 
 
-class FormularioEmprestimo(QDialog):
+class FormularioEmprestimo(DialogoOverlay):
 
     def __init__(self, parent=None):
 
@@ -31,9 +33,7 @@ class FormularioEmprestimo(QDialog):
         self.emprestimo = None
 
         self.setWindowTitle("Novo Empréstimo")
-        self.setFixedWidth(480)
-
-        layout = QVBoxLayout(self)
+        self.setDialogWidth(480)
 
         formulario = QFormLayout()
 
@@ -121,7 +121,7 @@ class FormularioEmprestimo(QDialog):
 
         formulario.addRow("Previsão de devolução:", self.data_prevista)
 
-        layout.addLayout(formulario)
+        self.conteudo_layout.addLayout(formulario)
 
         # --------------------------------------------------
         # BOTÕES
@@ -135,7 +135,43 @@ class FormularioEmprestimo(QDialog):
         botoes.accepted.connect(self.salvar)
         botoes.rejected.connect(self.reject)
 
-        layout.addWidget(botoes)
+        self.conteudo_layout.addWidget(botoes)
+
+    # --------------------------------------------------
+    # MENSAGEM DE AVISO
+    # --------------------------------------------------
+
+    def mostrar_aviso(self, texto):
+
+        dialogo = DialogoOverlay(self)
+
+        dialogo.setWindowTitle("Atenção")
+        dialogo.setDialogWidth(350)
+
+        layout = QHBoxLayout()
+
+        icone = QLabel("⚠")
+        icone.setStyleSheet("""
+            color: #d97706;
+            font-size: 24px;
+            font-weight: bold;
+        """)
+
+        mensagem = QLabel(texto)
+        mensagem.setWordWrap(True)
+
+        layout.addWidget(icone)
+        layout.addWidget(mensagem)
+
+        dialogo.conteudo_layout.addLayout(layout)
+
+        botoes = QDialogButtonBox(QDialogButtonBox.StandardButton.Ok)
+
+        botoes.accepted.connect(dialogo.accept)
+
+        dialogo.conteudo_layout.addWidget(botoes)
+
+        dialogo.exec()
 
     # --------------------------------------------------
     # SALVAR
@@ -148,21 +184,18 @@ class FormularioEmprestimo(QDialog):
         exemplar_id = self.combo_exemplares.currentData()
 
         if livro_id is None:
-            QMessageBox.warning(
-                self, "Atenção", "Não existem livros disponíveis para empréstimo."
-            )
+
+            self.mostrar_aviso("Não existem livros disponíveis para empréstimo.")
             return
 
         if leitor_id is None:
-            QMessageBox.warning(self, "Atenção", "Não existem leitores cadastrados.")
+
+            self.mostrar_aviso("Não existem leitores cadastrados.")
             return
 
         if exemplar_id is None:
-            QMessageBox.warning(
-                self,
-                "Atenção",
-                "Não existem exemplares disponíveis para este livro.",
-            )
+
+            self.mostrar_aviso("Não existem exemplares disponíveis para este livro.")
             return
 
         data_emprestimo = self.data_emprestimo.date().toPython()
@@ -170,10 +203,8 @@ class FormularioEmprestimo(QDialog):
 
         if data_prevista < data_emprestimo:
 
-            QMessageBox.warning(
-                self,
-                "Atenção",
-                "A previsão de devolução não pode ser anterior à data do empréstimo.",
+            self.mostrar_aviso(
+                "A previsão de devolução não pode ser anterior " "à data do empréstimo."
             )
 
             return
@@ -187,6 +218,10 @@ class FormularioEmprestimo(QDialog):
         )
 
         self.accept()
+
+    # --------------------------------------------------
+    # CARREGAR EXEMPLARES
+    # --------------------------------------------------
 
     def carregar_exemplares(self):
 

@@ -25,7 +25,7 @@ with open(arquivo_estilo, "r", encoding="utf-8") as arquivo:
 # Criando a janela principal
 janela = JanelaPrincipal()
 
-janela.show()
+janela.showMaximized()
 
 
 # Executando o sistema

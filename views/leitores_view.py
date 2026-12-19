@@ -8,15 +8,14 @@ from PySide6.QtWidgets import (
     QTableWidget,
     QTableWidgetItem,
     QHeaderView,
-    QDialog,
     QDialogButtonBox,
     QLineEdit,
     QToolButton,
-    QMessageBox,
 )
 
 from repositories.leitor_repository import LeitorRepository
 from views.formulario_leitor import FormularioLeitor
+from utils.dialogo_overlay import DialogoOverlay
 
 
 class LeitoresView(QWidget):
@@ -78,7 +77,6 @@ class LeitoresView(QWidget):
         btn_atualizar = QPushButton("Atualizar")
         btn_atualizar.clicked.connect(self.limpar_pesquisa)
 
-        # Adicionando os botões
         barra_ferramentas.addWidget(btn_novo)
         barra_ferramentas.addWidget(btn_editar)
         barra_ferramentas.addWidget(btn_excluir)
@@ -157,13 +155,23 @@ class LeitoresView(QWidget):
 
         formulario = FormularioLeitor(parent=self)
 
-        if formulario.exec() == QDialog.DialogCode.Accepted:
+        if formulario.exec() == DialogoOverlay.Accepted:
 
-            self.repository.adicionar(formulario.leitor)
+            try:
 
-            self.carregar_leitores()
+                self.repository.adicionar(formulario.leitor)
 
-            self.mostrar_sucesso("Leitor cadastrado com sucesso!")
+                self.carregar_leitores()
+
+                self.mostrar_sucesso("Leitor cadastrado com sucesso!")
+
+            except ValueError as erro:
+
+                self.mostrar_aviso(str(erro))
+
+            except Exception as erro:
+
+                self.mostrar_aviso(f"Não foi possível cadastrar o leitor.\n\n{erro}")
 
     # --------------------------------------------------
     # Edição
@@ -188,13 +196,23 @@ class LeitoresView(QWidget):
 
         formulario = FormularioLeitor(leitor, self)
 
-        if formulario.exec() == QDialog.DialogCode.Accepted:
+        if formulario.exec() == DialogoOverlay.Accepted:
 
-            self.repository.atualizar(formulario.leitor)
+            try:
 
-            self.carregar_leitores()
+                self.repository.atualizar(formulario.leitor)
 
-            self.mostrar_sucesso("Leitor atualizado com sucesso!")
+                self.carregar_leitores()
+
+                self.mostrar_sucesso("Leitor atualizado com sucesso!")
+
+            except ValueError as erro:
+
+                self.mostrar_aviso(str(erro))
+
+            except Exception as erro:
+
+                self.mostrar_aviso(f"Não foi possível atualizar o leitor.\n\n{erro}")
 
     # --------------------------------------------------
     # Exclusão
@@ -212,19 +230,17 @@ class LeitoresView(QWidget):
 
         nome = self.tabela.item(linha, 1).text()
 
-        dialogo = QDialog(self)
+        dialogo = DialogoOverlay(self)
 
         dialogo.setWindowTitle("Confirmar exclusão")
-        dialogo.setFixedWidth(380)
-
-        layout = QVBoxLayout(dialogo)
+        dialogo.setDialogWidth(380)
 
         mensagem = QLabel(f"Deseja realmente excluir o leitor:\n\n{nome}?")
 
         mensagem.setWordWrap(True)
         mensagem.setAlignment(Qt.AlignmentFlag.AlignCenter)
 
-        layout.addWidget(mensagem)
+        dialogo.conteudo_layout.addWidget(mensagem)
 
         botoes = QDialogButtonBox(
             QDialogButtonBox.StandardButton.Yes | QDialogButtonBox.StandardButton.No
@@ -233,11 +249,11 @@ class LeitoresView(QWidget):
         botoes.accepted.connect(dialogo.accept)
         botoes.rejected.connect(dialogo.reject)
 
-        layout.addWidget(botoes)
+        dialogo.conteudo_layout.addWidget(botoes)
 
         resposta = dialogo.exec()
 
-        if resposta == QDialog.DialogCode.Accepted:
+        if resposta == DialogoOverlay.Accepted:
 
             resultado = self.repository.excluir(leitor_id)
 
@@ -249,9 +265,7 @@ class LeitoresView(QWidget):
 
             else:
 
-                QMessageBox.warning(
-                    self, "Atenção", "Não foi possível excluir o leitor."
-                )
+                self.mostrar_aviso("Não foi possível excluir o leitor.")
 
     # --------------------------------------------------
     # Pesquisa
@@ -281,12 +295,12 @@ class LeitoresView(QWidget):
 
     def mostrar_sucesso(self, texto):
 
-        dialogo = QDialog(self)
+        dialogo = DialogoOverlay(self)
 
         dialogo.setWindowTitle("Operação concluída")
-        dialogo.setFixedSize(430, 150)
+        dialogo.setDialogWidth(430)
 
-        layout = QHBoxLayout(dialogo)
+        layout = QHBoxLayout()
 
         icone = QLabel("✔")
 
@@ -310,22 +324,24 @@ class LeitoresView(QWidget):
 
         layout.addWidget(mensagem, 1)
 
+        dialogo.conteudo_layout.addLayout(layout)
+
         botoes = QDialogButtonBox(QDialogButtonBox.StandardButton.Ok)
 
         botoes.accepted.connect(dialogo.accept)
 
-        layout.addWidget(botoes)
+        dialogo.conteudo_layout.addWidget(botoes)
 
         dialogo.exec()
 
     def mostrar_aviso(self, texto):
 
-        dialogo = QDialog(self)
+        dialogo = DialogoOverlay(self)
 
         dialogo.setWindowTitle("Atenção")
-        dialogo.setFixedSize(430, 150)
+        dialogo.setDialogWidth(430)
 
-        layout = QHBoxLayout(dialogo)
+        layout = QHBoxLayout()
 
         icone = QLabel("⚠")
 
@@ -349,10 +365,12 @@ class LeitoresView(QWidget):
 
         layout.addWidget(mensagem, 1)
 
+        dialogo.conteudo_layout.addLayout(layout)
+
         botoes = QDialogButtonBox(QDialogButtonBox.StandardButton.Ok)
 
         botoes.accepted.connect(dialogo.accept)
 
-        layout.addWidget(botoes)
+        dialogo.conteudo_layout.addWidget(botoes)
 
         dialogo.exec()

@@ -1,6 +1,5 @@
 # views/formulario_autor.py
 from PySide6.QtWidgets import (
-    QDialog,
     QVBoxLayout,
     QFormLayout,
     QLineEdit,
@@ -8,9 +7,10 @@ from PySide6.QtWidgets import (
 )
 
 from models.autor import Autor
+from utils.dialogo_overlay import DialogoOverlay
 
 
-class FormularioAutor(QDialog):
+class FormularioAutor(DialogoOverlay):
 
     def __init__(self, autor=None, parent=None):
 
@@ -20,14 +20,13 @@ class FormularioAutor(QDialog):
 
         self.setWindowTitle("Editar Autor" if autor else "Novo Autor")
 
-        self.setFixedWidth(400)
+        self.setDialogWidth(400)
 
-        layout = QVBoxLayout(self)
+        layout = self.conteudo_layout
 
         formulario = QFormLayout()
 
         self.campo_nome = QLineEdit()
-
         self.campo_nome.setPlaceholderText("Digite o nome do autor")
 
         formulario.addRow("Nome:", self.campo_nome)
@@ -58,11 +57,8 @@ class FormularioAutor(QDialog):
             return
 
         if self.autor:
-
             self.autor.nome = nome
-
         else:
-
             self.autor = Autor(nome=nome)
 
         self.accept()

@@ -6,10 +6,17 @@ from PySide6.QtWidgets import (
     QFileDialog,
     QMessageBox,
     QPushButton,
+    QDialog,
+    QFrame,
 )
 from PySide6.QtCore import Qt
 from repositories.livro_repository import LivroRepository
 from services.relatorio_pdf import RelatorioPDF
+from repositories.exemplar_repository import ExemplarRepository
+from repositories.autor_repository import AutorRepository
+from repositories.editora_repository import EditoraRepository
+from repositories.leitor_repository import LeitorRepository
+from repositories.emprestimo_repository import EmprestimoRepository
 
 
 class JanelaRelatorios(QWidget):
@@ -26,7 +33,6 @@ class JanelaRelatorios(QWidget):
             font-weight: bold;
             padding: 10px;
         """)
-
         layout.addWidget(titulo)
 
         descricao = QLabel("Gere relatórios da biblioteca em formato PDF.")
@@ -34,24 +40,42 @@ class JanelaRelatorios(QWidget):
             font-size: 14px;
             padding: 5px 10px;
         """)
-
         layout.addWidget(descricao)
 
+        # **** Botões ****
         linha_botoes = QHBoxLayout()
-        linha_botoes.addStretch()
 
-        self.btn_exportar = QPushButton("📄 Exportar PDF")
+        # Relatório de livros
+        self.btn_exportar = QPushButton("📚 Relatório de Livros")
+        self.btn_exportar.setFixedWidth(170)
+        self.btn_exportar.setFixedHeight(38)
         self.btn_exportar.clicked.connect(self.exportar_pdf)
 
         linha_botoes.addWidget(self.btn_exportar)
+
+        # Relatório de exemplares
+        self.btn_exemplares = QPushButton("📦 Relatório de Exemplares")
+        self.btn_exemplares.setFixedWidth(190)
+        self.btn_exemplares.setFixedHeight(38)
+        self.btn_exemplares.clicked.connect(self.exportar_exemplares_pdf)
+
+        linha_botoes.addWidget(self.btn_exemplares)
+
+        linha_botoes.addStretch()
+
         layout.addLayout(linha_botoes)
+        # ****************************
 
         layout.addStretch()
 
+    # Exportar relatorio de livros
     def exportar_pdf(self):
 
         caminho, _ = QFileDialog.getSaveFileName(
-            self, "Salvar relatório", "relatorio_biblioteca.pdf", "Arquivos PDF (*.pdf)"
+            self,
+            "Salvar relatório de livros",
+            "relatorio_livros.pdf",
+            "Arquivos PDF (*.pdf)",
         )
 
         if not caminho:
@@ -61,18 +85,133 @@ class JanelaRelatorios(QWidget):
             caminho += ".pdf"
 
         try:
-            repository = LivroRepository()
+            # Repositórios
+            livros_repo = LivroRepository()
+            exemplares_repo = ExemplarRepository()
+            autores_repo = AutorRepository()
+            editoras_repo = EditoraRepository()
+            leitores_repo = LeitorRepository()
+            emprestimos_repo = EmprestimoRepository()
 
-            estatisticas = repository.obter_estatisticas()
-            livros = repository.listar()
+            estatisticas = {
+                "total_livros": livros_repo.contar_todos(),
+                "total_exemplares": exemplares_repo.contar_todos(),
+                "total_autores": autores_repo.contar_todos(),
+                "total_editoras": editoras_repo.contar_todas(),
+                "total_leitores": len(leitores_repo.listar()),
+                "emprestimos_ativos": emprestimos_repo.contar_ativos(),
+            }
+
+            livros = livros_repo.listar()
 
             RelatorioPDF.gerar(caminho, estatisticas, livros)
 
-            QMessageBox.information(
-                self, "Exportação concluída", "Relatório PDF gerado com sucesso!"
-            )
+            self.mostrar_sucesso("Relatório de livros gerado com sucesso!")
 
         except Exception as erro:
             QMessageBox.warning(
                 self, "Erro na exportação", f"Não foi possível gerar o PDF:\n{erro}"
             )
+
+    # Exportar relatorio de Exemplares
+    def exportar_exemplares_pdf(self):
+
+        caminho, _ = QFileDialog.getSaveFileName(
+            self,
+            "Salvar relatório de exemplares",
+            "relatorio_exemplares.pdf",
+            "Arquivos PDF (*.pdf)",
+        )
+
+        if not caminho:
+            return
+
+        if not caminho.lower().endswith(".pdf"):
+            caminho += ".pdf"
+
+        try:
+
+            exemplares_repo = ExemplarRepository()
+
+            exemplares = exemplares_repo.listar()
+
+            RelatorioPDF.gerar_exemplares(caminho, exemplares)
+
+            self.mostrar_sucesso("Relatório de exemplares gerado com sucesso!")
+
+        except Exception as erro:
+
+            QMessageBox.warning(
+                self,
+                "Erro na exportação",
+                f"Não foi possível gerar o relatório:\n{erro}",
+            )
+
+    def resizeEvent(self, event):
+
+        if hasattr(self, "overlay") and self.overlay:
+            self.overlay.setGeometry(self.rect())
+
+        super().resizeEvent(event)
+
+    # Mensagem de Sucesso
+    def mostrar_sucesso(self, texto):
+
+        # Camada sobreposta à janela de relatórios
+        self.overlay = QWidget(self)
+        overlay = self.overlay
+        overlay.setGeometry(self.rect())
+        overlay.setStyleSheet("""
+            background-color: rgba(0, 0, 0, 70);
+        """)
+
+        layout_overlay = QVBoxLayout(overlay)
+        layout_overlay.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        layout_overlay.setContentsMargins(0, 0, 0, 0)
+
+        # Cartão da mensagem
+        cartao = QFrame()
+        cartao.setFixedSize(420, 180)
+
+        cartao.setStyleSheet("""
+            QFrame {
+                background-color: white;
+                border: 1px solid #d1d5db;
+                border-radius: 10px;
+            }
+        """)
+
+        layout = QVBoxLayout(cartao)
+        layout.setContentsMargins(25, 20, 25, 20)
+        layout.setSpacing(20)
+
+        mensagem = QLabel("✓  " + texto)
+        mensagem.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        mensagem.setWordWrap(True)
+
+        mensagem.setStyleSheet("""
+            QLabel {
+                font-size: 14px;
+                color: #166534;
+                border: none;
+            }
+        """)
+
+        layout.addWidget(mensagem)
+
+        linha_botao = QHBoxLayout()
+        linha_botao.addStretch()
+
+        btn_ok = QPushButton("OK")
+        btn_ok.setFixedSize(90, 32)
+        btn_ok.clicked.connect(overlay.deleteLater)
+
+        linha_botao.addWidget(btn_ok)
+        linha_botao.addStretch()
+
+        layout.addLayout(linha_botao)
+
+        layout_overlay.addWidget(cartao)
+
+        overlay.show()
+        overlay.raise_()

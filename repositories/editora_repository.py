@@ -1,4 +1,5 @@
 # repositories/editora_repository.py
+import sqlite3
 from database.conexao import BancoDados
 from models.editora import Editora
 
@@ -8,22 +9,37 @@ class EditoraRepository:
     def __init__(self):
         self.db = BancoDados()
 
+    # Normalização
+    def normalizar_nome(self, nome):
+
+        return " ".join(nome.strip().split()).title()
+
     # Adicionar
     def adicionar(self, editora: Editora):
 
-        with self.db.conectar() as conn:
+        editora.nome = self.normalizar_nome(editora.nome)
 
-            cursor = conn.execute(
-                """
-                INSERT INTO editoras (nome)
-                VALUES (?)
-                """,
-                (editora.nome,),
-            )
+        try:
+            with self.db.conectar() as conn:
 
-            editora.id = cursor.lastrowid
+                cursor = conn.execute(
+                    """
+                    INSERT INTO editoras (nome)
+                    VALUES (?)
+                    """,
+                    (editora.nome,),
+                )
 
-        return editora
+                editora.id = cursor.lastrowid
+
+            return editora
+
+        except sqlite3.IntegrityError as erro:
+
+            if "editoras.nome" in str(erro):
+                raise ValueError("Já existe uma editora cadastrada com este nome.")
+
+            raise
 
     # Listar
     def listar(self):
@@ -33,7 +49,7 @@ class EditoraRepository:
             registros = conn.execute("""
                 SELECT id, nome
                 FROM editoras
-                ORDER BY nome
+                ORDER BY id
             """).fetchall()
 
         return [Editora(id=registro[0], nome=registro[1]) for registro in registros]
@@ -77,18 +93,28 @@ class EditoraRepository:
     # Atualizar
     def atualizar(self, editora: Editora):
 
-        with self.db.conectar() as conn:
+        editora.nome = self.normalizar_nome(editora.nome)
 
-            cursor = conn.execute(
-                """
-                UPDATE editoras
-                SET nome = ?
-                WHERE id = ?
-                """,
-                (editora.nome, editora.id),
-            )
+        try:
+            with self.db.conectar() as conn:
 
-            return cursor.rowcount > 0
+                cursor = conn.execute(
+                    """
+                    UPDATE editoras
+                    SET nome = ?
+                    WHERE id = ?
+                    """,
+                    (editora.nome, editora.id),
+                )
+
+                return cursor.rowcount > 0
+
+        except sqlite3.IntegrityError as erro:
+
+            if "editoras.nome" in str(erro):
+                raise ValueError("Já existe outra editora cadastrada com este nome.")
+
+            raise
 
     # Excluir
     def excluir(self, editora_id):
@@ -104,3 +130,9 @@ class EditoraRepository:
             )
 
             return cursor.rowcount > 0
+
+    # Estatisticas
+    def contar_todas(self):
+        with self.db.conectar() as conn:
+            cursor = conn.execute("SELECT COUNT(*) FROM editoras")
+            return cursor.fetchone()[0]

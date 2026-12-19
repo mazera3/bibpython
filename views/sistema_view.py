@@ -40,7 +40,25 @@ class SistemaView(QWidget):
         )
         layout.addWidget(descricao)
 
+        # --------------------------------------------------
+        # IMPORTAÇÃO DE DADOS
+        # --------------------------------------------------
+
+        self.importacao_view = ImportacaoView(self)
+
+        layout.addWidget(self.importacao_view)
+
         # Área de operações
+        titulo_backup = QLabel("📤 Backup e restauração")
+
+        titulo_backup.setStyleSheet("""
+            font-size: 18px;
+            font-weight: bold;  
+            padding-top: 10px;
+        """)
+
+        layout.addWidget(titulo_backup)
+
         linha_botoes = QHBoxLayout()
 
         self.btn_backup = QPushButton("💾 Fazer Backup")
@@ -48,11 +66,6 @@ class SistemaView(QWidget):
 
         self.btn_restaurar = QPushButton("📂 Restaurar Backup")
         self.btn_restaurar.clicked.connect(self.restaurar_backup)
-
-        self.btn_importar = QPushButton("📥 Importar Dados")
-        self.btn_importar.clicked.connect(self.abrir_importacao)
-
-        linha_botoes.addWidget(self.btn_importar)
 
         linha_botoes.addWidget(self.btn_backup)
         linha_botoes.addWidget(self.btn_restaurar)
@@ -152,11 +165,3 @@ class SistemaView(QWidget):
             QMessageBox.warning(
                 self, "Atenção", f"Não foi possível restaurar o backup.\n\n{erro}"
             )
-
-    # --------------------------------------------------
-    # IMPORTAÇÃO
-    # --------------------------------------------------
-
-    def abrir_importacao(self):
-        janela = ImportacaoView(self)
-        janela.exec()

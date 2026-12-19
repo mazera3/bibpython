@@ -1,14 +1,11 @@
 # views/formulario_livro.py
 from PySide6.QtWidgets import (
-    QDialog,
-    QVBoxLayout,
     QFormLayout,
     QLineEdit,
     QComboBox,
-    QPushButton,
-    QHBoxLayout,
-    QMessageBox,
+    QDialogButtonBox,
     QPlainTextEdit,
+    QLabel,
 )
 
 from models.livro import Livro
@@ -16,26 +13,29 @@ from models.livro import Livro
 from repositories.autor_repository import AutorRepository
 from repositories.editora_repository import EditoraRepository
 
+from utils.dialogo_overlay import DialogoOverlay
 
-class FormularioLivro(QDialog):
+
+class FormularioLivro(DialogoOverlay):
 
     def __init__(self, livro=None, parent=None):
 
         super().__init__(parent)
 
-        self.livro = livro
+        self.livro_original = livro
 
         self.autor_repository = AutorRepository()
         self.editora_repository = EditoraRepository()
 
         self.setWindowTitle("Editar Livro" if livro else "Cadastro de Livro")
-        self.resize(450, 340)
 
-        # Layout principal
-        layout = QVBoxLayout(self)
+        self.setDialogWidth(520)
 
-        # Formulário
+        # Layout principal do formulário
+        layout = self.conteudo_layout
+
         formulario = QFormLayout()
+        formulario.setSpacing(10)
 
         self.campo_titulo = QLineEdit()
         self.campo_codigo = QLineEdit()
@@ -64,7 +64,9 @@ class FormularioLivro(QDialog):
 
         # Campos do formulário
         formulario.addRow("Título:", self.campo_titulo)
+
         formulario.addRow("Código (estante/prateleira):", self.campo_codigo)
+
         formulario.addRow("Autor:", self.combo_autor)
         formulario.addRow("Editora:", self.combo_editora)
         formulario.addRow("ISBN:", self.campo_isbn)
@@ -80,6 +82,7 @@ class FormularioLivro(QDialog):
             self.campo_codigo.setText(livro.codigo or "")
             self.campo_isbn.setText(livro.isbn or "")
             self.campo_ano.setText(livro.ano or "")
+
             self.campo_sinopse.setPlainText(livro.sinopse or "")
 
             indice_autor = self.combo_autor.findData(livro.id_autor)
@@ -93,48 +96,80 @@ class FormularioLivro(QDialog):
                 self.combo_editora.setCurrentIndex(indice_editora)
 
         # Botões
-        botoes = QHBoxLayout()
+        botoes = QDialogButtonBox(
+            QDialogButtonBox.StandardButton.Save
+            | QDialogButtonBox.StandardButton.Cancel
+        )
 
-        btn_salvar = QPushButton("Salvar")
-        btn_cancelar = QPushButton("Cancelar")
+        botoes.accepted.connect(self.salvar)
+        botoes.rejected.connect(self.reject)
 
-        botoes.addWidget(btn_salvar)
-        botoes.addWidget(btn_cancelar)
+        layout.addWidget(botoes)
 
-        layout.addLayout(botoes)
+    # --------------------------------------------------
+    # Mensagens
+    # --------------------------------------------------
 
-        # Eventos
-        btn_salvar.clicked.connect(self.salvar)
-        btn_cancelar.clicked.connect(self.reject)
+    def mostrar_aviso(self, texto):
+
+        dialogo = DialogoOverlay(self)
+
+        dialogo.setWindowTitle("Atenção")
+        dialogo.setDialogWidth(380)
+
+        mensagem = QLabel(texto)
+        mensagem.setWordWrap(True)
+
+        dialogo.conteudo_layout.addWidget(mensagem)
+
+        botoes = QDialogButtonBox(QDialogButtonBox.StandardButton.Ok)
+
+        botoes.accepted.connect(dialogo.accept)
+
+        dialogo.conteudo_layout.addWidget(botoes)
+
+        dialogo.exec()
+
+    # --------------------------------------------------
+    # Salvar
+    # --------------------------------------------------
 
     def salvar(self):
 
         titulo = self.campo_titulo.text().strip()
+
         codigo = self.campo_codigo.text().strip().upper()
 
         id_autor = self.combo_autor.currentData()
+
         id_editora = self.combo_editora.currentData()
 
         if not titulo:
-            QMessageBox.warning(self, "Atenção", "Informe o título do livro.")
+
+            self.mostrar_aviso("Informe o título do livro.")
+
             self.campo_titulo.setFocus()
             return
 
         if not codigo:
-            QMessageBox.warning(
-                self, "Atenção", "Informe o código da estante/prateleira."
-            )
+
+            self.mostrar_aviso("Informe o código da estante/prateleira.")
+
             self.campo_codigo.setFocus()
             return
 
         if id_autor is None:
-            QMessageBox.warning(self, "Atenção", "Selecione o autor do livro.")
+
+            self.mostrar_aviso("Selecione o autor do livro.")
+
             self.combo_autor.setFocus()
             return
 
-        id_livro = self.livro.id if self.livro else None
+        id_livro = self.livro_original.id if self.livro_original else None
 
-        status_atual = self.livro.status if self.livro else "Disponível"
+        status_atual = (
+            self.livro_original.status if self.livro_original else "Disponível"
+        )
 
         sinopse = self.campo_sinopse.toPlainText().strip()
 

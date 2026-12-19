@@ -1,8 +1,9 @@
+# views/importacao_view.py
 from pathlib import Path
 
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
-    QDialog,
+    QWidget,
     QVBoxLayout,
     QHBoxLayout,
     QLabel,
@@ -10,28 +11,17 @@ from PySide6.QtWidgets import (
     QFileDialog,
     QComboBox,
     QGroupBox,
-    QMessageBox,
+    QScrollArea,
+    QDialogButtonBox,
 )
-
+from utils.dialogo_overlay import DialogoOverlay
 from services.importacao_service import ImportacaoService
 
 
-class ImportacaoView(QDialog):
+class ImportacaoView(QWidget):
 
     def __init__(self, parent=None):
         super().__init__(parent)
-
-        self.setWindowFlags(
-            self.windowFlags()
-            | Qt.WindowType.WindowMinimizeButtonHint
-            | Qt.WindowType.WindowMaximizeButtonHint
-        )
-
-        self.setSizeGripEnabled(True)
-
-        self.setWindowTitle("Importação de Dados")
-        self.setMinimumSize(750, 500)
-        self.resize(850, 550)
 
         self.arquivos = {
             "xlsx": None,
@@ -50,7 +40,7 @@ class ImportacaoView(QDialog):
         layout.setSpacing(15)
 
         # Título
-        titulo = QLabel("Importação de Dados")
+        titulo = QLabel("📥 Importação de Dados")
 
         titulo.setStyleSheet("""
             font-size: 24px;
@@ -92,6 +82,7 @@ class ImportacaoView(QDialog):
 
         # Área de seleção
         self.area_arquivos = QGroupBox("Selecionar arquivos")
+        self.area_arquivos.setMaximumWidth(500)
 
         self.layout_arquivos = QVBoxLayout(self.area_arquivos)
 
@@ -117,11 +108,7 @@ class ImportacaoView(QDialog):
         self.btn_importar.setEnabled(False)
         self.btn_importar.clicked.connect(self.executar_importacao)
 
-        self.btn_fechar = QPushButton("Fechar")
-        self.btn_fechar.clicked.connect(self.close)
-
         linha_botoes.addWidget(self.btn_importar)
-        linha_botoes.addWidget(self.btn_fechar)
 
         layout.addLayout(linha_botoes)
 
@@ -175,8 +162,6 @@ class ImportacaoView(QDialog):
     # --------------------------------------------------
 
     def selecionar_planilha(self, formato):
-
-        extensao = "Excel (*.xlsx)" if formato == "xlsx" else "Calc (*.ods)"
 
         botao = QPushButton("Selecionar arquivo")
 
@@ -358,43 +343,89 @@ class ImportacaoView(QDialog):
             f"{total_duplicados} duplicados e {total_erros} erros."
         )
 
-        # Resumo da importação
-        mensagem = QMessageBox(self)
+        # --------------------------------------------------
+        # RESUMO DA IMPORTAÇÃO
+        # --------------------------------------------------
+
+        dialogo = DialogoOverlay(self)
 
         if total_erros:
-            mensagem.setIcon(QMessageBox.Icon.Warning)
-            mensagem.setWindowTitle("Importação concluída com avisos")
+
+            dialogo.setWindowTitle("Importação concluída com avisos")
+
         else:
-            mensagem.setIcon(QMessageBox.Icon.Information)
-            mensagem.setWindowTitle("Importação concluída")
 
-        mensagem.setText("Resultado da importação")
+            dialogo.setWindowTitle("Importação concluída")
 
-        mensagem.setInformativeText(
+        dialogo.setDialogWidth(550)
+
+        titulo = QLabel("Resultado da importação")
+
+        titulo.setStyleSheet("""
+            font-size: 16px;
+            font-weight: bold;
+            color: #1f2937;
+        """)
+
+        dialogo.conteudo_layout.addWidget(titulo)
+
+        # Resumo
+        resumo = QLabel(
             f"Importados: {total_importados}\n"
             f"Duplicados ignorados: {total_duplicados}\n"
             f"Erros: {total_erros}"
         )
 
-        mensagem.setStyleSheet("""
-            QMessageBox {
-                min-width: 300px;
-            }
+        resumo.setWordWrap(True)
 
-            QLabel {
-                min-width: 250px;
-            }
+        resumo.setStyleSheet("""
+            font-size: 14px;
+            padding: 8px;
         """)
 
-        # Detalhes expansíveis
+        dialogo.conteudo_layout.addWidget(resumo)
+
+        # --------------------------------------------------
+        # DETALHES DOS ERROS
+        # --------------------------------------------------
+
         if resultado_final["erros"]:
 
-            detalhes = "\n".join(f"• {erro}" for erro in resultado_final["erros"])
+            titulo_erros = QLabel("Detalhes dos erros:")
 
-            mensagem.setDetailedText(detalhes)
+            titulo_erros.setStyleSheet("""
+                font-weight: bold;
+                color: #dc2626;
+            """)
 
-        mensagem.setStandardButtons(QMessageBox.StandardButton.Ok)
+            dialogo.conteudo_layout.addWidget(titulo_erros)
 
-        mensagem.setMinimumWidth(550)
+            detalhes = "\n\n".join(f"• {erro}" for erro in resultado_final["erros"])
 
-        mensagem.exec()
+            area_detalhes = QScrollArea()
+
+            area_detalhes.setWidgetResizable(True)
+            area_detalhes.setMaximumHeight(220)
+
+            conteudo_detalhes = QLabel(detalhes)
+
+            conteudo_detalhes.setWordWrap(True)
+            conteudo_detalhes.setAlignment(
+                Qt.AlignmentFlag.AlignTop | Qt.AlignmentFlag.AlignLeft
+            )
+
+            area_detalhes.setWidget(conteudo_detalhes)
+
+            dialogo.conteudo_layout.addWidget(area_detalhes)
+
+        # --------------------------------------------------
+        # BOTÃO OK
+        # --------------------------------------------------
+
+        botoes = QDialogButtonBox(QDialogButtonBox.StandardButton.Ok)
+
+        botoes.accepted.connect(dialogo.accept)
+
+        dialogo.conteudo_layout.addWidget(botoes)
+
+        dialogo.exec()

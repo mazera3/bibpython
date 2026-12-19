@@ -1,16 +1,17 @@
+# views/formulario_leitor.py
 from PySide6.QtWidgets import (
-    QDialog,
     QVBoxLayout,
     QFormLayout,
     QLineEdit,
     QDialogButtonBox,
-    QMessageBox,
+    QLabel,
 )
 
 from models.leitor import Leitor
+from utils.dialogo_overlay import DialogoOverlay
 
 
-class FormularioLeitor(QDialog):
+class FormularioLeitor(DialogoOverlay):
 
     def __init__(self, leitor=None, parent=None):
 
@@ -19,9 +20,10 @@ class FormularioLeitor(QDialog):
         self.leitor_original = leitor
 
         self.setWindowTitle("Novo Leitor" if leitor is None else "Editar Leitor")
-        self.setFixedWidth(420)
 
-        layout = QVBoxLayout(self)
+        self.setDialogWidth(420)
+
+        layout = self.conteudo_layout
 
         formulario = QFormLayout()
 
@@ -59,6 +61,26 @@ class FormularioLeitor(QDialog):
         self.campo_matricula.setText(leitor.matricula)
         self.campo_data.setText(leitor.data or "")
 
+    def mostrar_aviso(self, texto):
+
+        dialogo = DialogoOverlay(self)
+
+        dialogo.setWindowTitle("Atenção")
+        dialogo.setDialogWidth(380)
+
+        mensagem = QLabel(texto)
+        mensagem.setWordWrap(True)
+
+        dialogo.conteudo_layout.addWidget(mensagem)
+
+        botoes = QDialogButtonBox(QDialogButtonBox.StandardButton.Ok)
+
+        botoes.accepted.connect(dialogo.accept)
+
+        dialogo.conteudo_layout.addWidget(botoes)
+
+        dialogo.exec()
+
     def salvar(self):
 
         nome = self.campo_nome.text().strip()
@@ -66,12 +88,12 @@ class FormularioLeitor(QDialog):
         data = self.campo_data.text().strip()
 
         if not nome:
-            QMessageBox.warning(self, "Atenção", "Informe o nome do leitor.")
+            self.mostrar_aviso("Informe o nome do leitor.")
             self.campo_nome.setFocus()
             return
 
         if not matricula:
-            QMessageBox.warning(self, "Atenção", "Informe a matrícula do leitor.")
+            self.mostrar_aviso("Informe a matrícula do leitor.")
             self.campo_matricula.setFocus()
             return
 

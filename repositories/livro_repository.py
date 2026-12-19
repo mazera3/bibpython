@@ -1,4 +1,5 @@
 # repositories/livro_repository.py
+import sqlite3
 from database.conexao import BancoDados
 from models.livro import Livro
 
@@ -8,6 +9,11 @@ class LivroRepository:
     def __init__(self):
 
         self.db = BancoDados()
+
+    # Normalização
+    def normalizar_titulo(self, titulo):
+
+        return " ".join(titulo.strip().split()).title()
 
     # Converte registro do banco em objeto Livro
     def _converter_registro(self, registro):
@@ -55,37 +61,48 @@ class LivroRepository:
     # Adicionar
     def adicionar(self, livro: Livro):
 
-        with self.db.conectar() as conn:
+        livro.titulo = self.normalizar_titulo(livro.titulo)
 
-            cursor = conn.execute(
-                """
-                INSERT INTO livros (
-                    titulo,
-                    id_autor,
-                    id_editora,
-                    isbn,
-                    ano,
-                    codigo,
-                    sinopse,
-                    status
+        try:
+
+            with self.db.conectar() as conn:
+
+                cursor = conn.execute(
+                    """
+                    INSERT INTO livros (
+                        titulo,
+                        id_autor,
+                        id_editora,
+                        isbn,
+                        ano,
+                        codigo,
+                        sinopse,
+                        status
+                    )
+                    VALUES (?, ?, ?, ?, ?, ?, ?, 'Disponível')
+                    """,
+                    (
+                        livro.titulo,
+                        livro.id_autor,
+                        livro.id_editora,
+                        livro.isbn,
+                        livro.ano,
+                        livro.codigo,
+                        livro.sinopse,
+                    ),
                 )
-                VALUES (?, ?, ?, ?, ?, ?, ?, 'Disponível')
-                """,
-                (
-                    livro.titulo,
-                    livro.id_autor,
-                    livro.id_editora,
-                    livro.isbn,
-                    livro.ano,
-                    livro.codigo,
-                    livro.sinopse,
-                ),
-            )
 
-            livro.id = cursor.lastrowid
-            livro.status = "Disponível"
+                livro.id = cursor.lastrowid
+                livro.status = "Disponível"
 
-        return livro
+            return livro
+
+        except sqlite3.IntegrityError as erro:
+
+            if "livros.isbn" in str(erro):
+                raise ValueError("Já existe um livro cadastrado com este ISBN.")
+
+            raise
 
     # Listar
     def listar(self):
@@ -93,7 +110,7 @@ class LivroRepository:
         with self.db.conectar() as conn:
 
             cursor = conn.execute(self._consulta_base() + """
-                    ORDER BY l.titulo
+                    ORDER BY l.id
                 """)
 
             registros = cursor.fetchall()
@@ -151,35 +168,46 @@ class LivroRepository:
     # Atualizar
     def atualizar(self, livro: Livro):
 
-        with self.db.conectar() as conn:
+        livro.titulo = self.normalizar_titulo(livro.titulo)
 
-            cursor = conn.execute(
-                """
-                UPDATE livros
-                SET
-                    titulo = ?,
-                    id_autor = ?,
-                    id_editora = ?,
-                    isbn = ?,
-                    ano = ?,
-                    codigo = ?,
-                    sinopse = ?
+        try:
 
-                WHERE id = ?
-                """,
-                (
-                    livro.titulo,
-                    livro.id_autor,
-                    livro.id_editora,
-                    livro.isbn,
-                    livro.ano,
-                    livro.codigo,
-                    livro.sinopse,
-                    livro.id,
-                ),
-            )
+            with self.db.conectar() as conn:
 
-            return cursor.rowcount > 0
+                cursor = conn.execute(
+                    """
+                    UPDATE livros
+                    SET
+                        titulo = ?,
+                        id_autor = ?,
+                        id_editora = ?,
+                        isbn = ?,
+                        ano = ?,
+                        codigo = ?,
+                        sinopse = ?
+
+                    WHERE id = ?
+                    """,
+                    (
+                        livro.titulo,
+                        livro.id_autor,
+                        livro.id_editora,
+                        livro.isbn,
+                        livro.ano,
+                        livro.codigo,
+                        livro.sinopse,
+                        livro.id,
+                    ),
+                )
+
+                return cursor.rowcount > 0
+
+        except sqlite3.IntegrityError as erro:
+
+            if "livros.isbn" in str(erro):
+                raise ValueError("Já existe outro livro cadastrado com este ISBN.")
+
+            raise
 
     # Excluir
     def excluir(self, livro_id):
@@ -197,38 +225,12 @@ class LivroRepository:
             return cursor.rowcount > 0
 
     # Estatísticas
-    def obter_estatisticas(self):
+    def contar_todos(self):
 
         with self.db.conectar() as conn:
 
             cursor = conn.execute("""
-                SELECT
-                    COUNT(*) AS total,
-
-                    SUM(CASE
-                        WHEN status = 'Disponível' THEN 1
-                        ELSE 0
-                    END) AS disponiveis,
-
-                    SUM(CASE
-                        WHEN status = 'Emprestado' THEN 1
-                        ELSE 0
-                    END) AS emprestados
-
-                FROM livros
+                SELECT COUNT(*) FROM livros
             """)
 
-            resultado = cursor.fetchone()
-
-            total = resultado[0] or 0
-            disponiveis = resultado[1] or 0
-            emprestados = resultado[2] or 0
-
-            percentual = (emprestados / total) * 100 if total > 0 else 0
-
-            return {
-                "total": total,
-                "disponiveis": disponiveis,
-                "emprestados": emprestados,
-                "percentual_emprestados": round(percentual, 2),
-            }
+            return cursor.fetchone()[0]

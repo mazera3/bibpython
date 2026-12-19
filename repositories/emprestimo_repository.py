@@ -1,3 +1,4 @@
+# repositories/emprestimo_repository.py
 from datetime import date
 
 from database.conexao import BancoDados
@@ -294,3 +295,17 @@ class EmprestimoRepository:
             emprestimos.append(emprestimo)
 
         return emprestimos
+
+    # Estatisticas
+    def contar_ativos(self):
+
+        with self.db.conectar() as conn:
+
+            cursor = conn.execute("""
+                SELECT COUNT(*)
+                FROM emprestimos
+                WHERE data_devolucao IS NULL
+                AND exemplar_id IS NOT NULL
+            """)
+
+            return cursor.fetchone()[0]

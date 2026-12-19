@@ -1,3 +1,4 @@
+# repositories/exemplar_repository.py
 from database.conexao import BancoDados
 from models.exemplar import Exemplar
 
@@ -171,6 +172,7 @@ class ExemplarRepository:
 
             return cursor.rowcount > 0
 
+    # Excluir
     def excluir(self, exemplar_id):
 
         with self.banco.conectar() as conn:
@@ -185,3 +187,51 @@ class ExemplarRepository:
             )
 
             return cursor.rowcount > 0
+
+    # Estatisticas
+    def contar_todos(self):
+        with self.banco.conectar() as conn:
+            cursor = conn.execute("SELECT COUNT(*) FROM exemplares")
+            return cursor.fetchone()[0]
+
+    # lista todos
+    def listar(self):
+
+        with self.banco.conectar() as conn:
+
+            registros = conn.execute("""
+                SELECT
+                    e.id,
+                    e.livro_id,
+                    e.tombo,
+                    e.status,
+                    l.titulo,
+                    a.nome AS autor_nome,
+                    ed.nome AS editora_nome
+
+                FROM exemplares e
+
+                INNER JOIN livros l
+                    ON l.id = e.livro_id
+
+                INNER JOIN autores a
+                    ON a.id = l.id_autor
+
+                LEFT JOIN editoras ed
+                    ON ed.id = l.id_editora
+
+                ORDER BY l.titulo, e.tombo
+            """).fetchall()
+
+            return [
+                {
+                    "id": registro[0],
+                    "livro_id": registro[1],
+                    "tombo": registro[2],
+                    "status": registro[3],
+                    "livro_titulo": registro[4],
+                    "autor_nome": registro[5],
+                    "editora_nome": registro[6] or "",
+                }
+                for registro in registros
+            ]

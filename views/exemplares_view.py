@@ -1,3 +1,4 @@
+# views/exemplares_view.py
 from PySide6.QtCore import Qt, Signal
 from PySide6.QtWidgets import (
     QWidget,
@@ -9,12 +10,12 @@ from PySide6.QtWidgets import (
     QTableWidgetItem,
     QHeaderView,
     QSpinBox,
-    QDialog,
     QDialogButtonBox,
 )
 
 from repositories.exemplar_repository import ExemplarRepository
 from services.exemplar_service import ExemplarService
+from utils.dialogo_overlay import DialogoOverlay
 
 
 class ExemplaresView(QWidget):
@@ -235,12 +236,10 @@ class ExemplaresView(QWidget):
         if self.livro is None:
             return
 
-        dialogo = QDialog(self)
+        dialogo = DialogoOverlay(self)
 
         dialogo.setWindowTitle("Adicionar exemplares")
-        dialogo.setFixedWidth(350)
-
-        layout = QVBoxLayout(dialogo)
+        dialogo.setDialogWidth(400)
 
         mensagem = QLabel(
             f"Livro: {self.livro.titulo}\n\n" "Informe a quantidade de exemplares:"
@@ -248,15 +247,14 @@ class ExemplaresView(QWidget):
 
         mensagem.setWordWrap(True)
 
-        layout.addWidget(mensagem)
+        dialogo.conteudo_layout.addWidget(mensagem)
 
         quantidade = QSpinBox()
-
         quantidade.setMinimum(1)
         quantidade.setMaximum(9999)
         quantidade.setValue(1)
 
-        layout.addWidget(quantidade)
+        dialogo.conteudo_layout.addWidget(quantidade)
 
         botoes = QDialogButtonBox(
             QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel
@@ -265,9 +263,9 @@ class ExemplaresView(QWidget):
         botoes.accepted.connect(dialogo.accept)
         botoes.rejected.connect(dialogo.reject)
 
-        layout.addWidget(botoes)
+        dialogo.conteudo_layout.addWidget(botoes)
 
-        if dialogo.exec() != QDialog.DialogCode.Accepted:
+        if dialogo.exec() != DialogoOverlay.Accepted:
             return
 
         try:
@@ -298,15 +296,12 @@ class ExemplaresView(QWidget):
 
     def mostrar_sucesso(self, texto):
 
-        dialogo = QDialog(self)
+        dialogo = DialogoOverlay(self)
 
         dialogo.setWindowTitle("Operação concluída")
-        dialogo.setFixedSize(430, 170)
-
-        layout = QVBoxLayout(dialogo)
+        dialogo.setDialogWidth(430)
 
         mensagem = QLabel("✔  " + texto)
-
         mensagem.setWordWrap(True)
 
         mensagem.setStyleSheet("""
@@ -314,27 +309,24 @@ class ExemplaresView(QWidget):
             padding: 10px;
         """)
 
-        layout.addWidget(mensagem)
+        dialogo.conteudo_layout.addWidget(mensagem)
 
         botoes = QDialogButtonBox(QDialogButtonBox.StandardButton.Ok)
 
         botoes.accepted.connect(dialogo.accept)
 
-        layout.addWidget(botoes)
+        dialogo.conteudo_layout.addWidget(botoes)
 
         dialogo.exec()
 
     def mostrar_aviso(self, texto):
 
-        dialogo = QDialog(self)
+        dialogo = DialogoOverlay(self)
 
         dialogo.setWindowTitle("Atenção")
-        dialogo.setFixedSize(430, 170)
-
-        layout = QVBoxLayout(dialogo)
+        dialogo.setDialogWidth(430)
 
         mensagem = QLabel("⚠  " + texto)
-
         mensagem.setWordWrap(True)
 
         mensagem.setStyleSheet("""
@@ -342,13 +334,13 @@ class ExemplaresView(QWidget):
             padding: 10px;
         """)
 
-        layout.addWidget(mensagem)
+        dialogo.conteudo_layout.addWidget(mensagem)
 
         botoes = QDialogButtonBox(QDialogButtonBox.StandardButton.Ok)
 
         botoes.accepted.connect(dialogo.accept)
 
-        layout.addWidget(botoes)
+        dialogo.conteudo_layout.addWidget(botoes)
 
         dialogo.exec()
 
@@ -374,30 +366,33 @@ class ExemplaresView(QWidget):
             self.mostrar_aviso("Este exemplar está emprestado e não pode ser excluído.")
             return
 
-        dialogo = QDialog(self)
+        dialogo = DialogoOverlay(self)
 
         dialogo.setWindowTitle("Confirmar exclusão")
-        dialogo.setFixedSize(380, 160)
-
-        layout = QVBoxLayout(dialogo)
+        dialogo.setDialogWidth(400)
 
         mensagem = QLabel(f"Deseja realmente excluir o exemplar:\n\n{tombo}?")
 
         mensagem.setWordWrap(True)
         mensagem.setAlignment(Qt.AlignmentFlag.AlignCenter)
 
-        layout.addWidget(mensagem)
+        dialogo.conteudo_layout.addWidget(mensagem)
 
         botoes = QDialogButtonBox(
             QDialogButtonBox.StandardButton.Yes | QDialogButtonBox.StandardButton.No
         )
 
-        botoes.accepted.connect(dialogo.accept)
-        botoes.rejected.connect(dialogo.reject)
+        botoes.button(QDialogButtonBox.StandardButton.Yes).clicked.connect(
+            dialogo.accept
+        )
 
-        layout.addWidget(botoes)
+        botoes.button(QDialogButtonBox.StandardButton.No).clicked.connect(
+            dialogo.reject
+        )
 
-        if dialogo.exec() != QDialog.DialogCode.Accepted:
+        dialogo.conteudo_layout.addWidget(botoes)
+
+        if dialogo.exec() != DialogoOverlay.Accepted:
             return
 
         resultado = self.repository.excluir(exemplar_id)

@@ -1,4 +1,5 @@
 # views/autores_view.py
+import sqlite3
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
     QWidget,
@@ -18,8 +19,7 @@ from PySide6.QtWidgets import (
 
 from repositories.autor_repository import AutorRepository
 from views.formulario_autor import FormularioAutor
-
-import sqlite3
+from utils.dialogo_overlay import DialogoOverlay
 
 
 class AutoresView(QWidget):
@@ -146,13 +146,20 @@ class AutoresView(QWidget):
 
         formulario = FormularioAutor(parent=self)
 
-        if formulario.exec():
+        if formulario.exec() == DialogoOverlay.Accepted:
 
-            self.repository.adicionar(formulario.autor)
+            try:
+                self.repository.adicionar(formulario.autor)
 
-            self.carregar_autores()
+                self.carregar_autores()
 
-            self.mostrar_sucesso("Autor cadastrado com sucesso!")
+                self.mostrar_sucesso("Autor cadastrado com sucesso!")
+
+            except ValueError as erro:
+                self.mostrar_aviso(str(erro))
+
+            except Exception as erro:
+                self.mostrar_aviso(f"Erro ao cadastrar autor:\n{erro}")
 
     # --------------------------------------------------
     # Edição
@@ -177,13 +184,20 @@ class AutoresView(QWidget):
 
         formulario = FormularioAutor(autor, self)
 
-        if formulario.exec():
+        if formulario.exec() == DialogoOverlay.Accepted:
 
-            self.repository.atualizar(formulario.autor)
+            try:
+                self.repository.atualizar(formulario.autor)
 
-            self.carregar_autores()
+                self.carregar_autores()
 
-            self.mostrar_sucesso("Autor atualizado com sucesso!")
+                self.mostrar_sucesso("Autor atualizado com sucesso!")
+
+            except ValueError as erro:
+                self.mostrar_aviso(str(erro))
+
+            except Exception as erro:
+                self.mostrar_aviso(f"Erro ao atualizar autor:\n{erro}")
 
     # --------------------------------------------------
     # Exclusão
@@ -201,12 +215,13 @@ class AutoresView(QWidget):
 
         nome = self.tabela.item(linha, 1).text()
 
-        dialogo = QDialog(self)
+        # Confirmação de exclusão
+        dialogo = DialogoOverlay(self)
 
         dialogo.setWindowTitle("Confirmar exclusão")
-        dialogo.setFixedWidth(380)
+        dialogo.setDialogWidth(380)
 
-        layout = QVBoxLayout(dialogo)
+        layout = dialogo.conteudo_layout
 
         mensagem = QLabel(f"Deseja realmente excluir o autor:\n\n{nome}?")
 
@@ -224,25 +239,21 @@ class AutoresView(QWidget):
 
         layout.addWidget(botoes)
 
-        if dialogo.exec() == QDialog.DialogCode.Accepted:
+        if dialogo.exec() == DialogoOverlay.Accepted:
 
             try:
 
                 resultado = self.repository.excluir(autor_id)
 
                 if resultado:
-
                     self.carregar_autores()
-
                     self.mostrar_sucesso("Autor excluído com sucesso!")
 
             except sqlite3.IntegrityError:
 
-                QMessageBox.warning(
-                    self,
-                    "Exclusão não permitida",
+                self.mostrar_aviso(
                     "Este autor possui livros cadastrados.\n"
-                    "Não é possível excluí-lo.",
+                    "Não é possível excluí-lo."
                 )
 
     # --------------------------------------------------
@@ -273,15 +284,16 @@ class AutoresView(QWidget):
 
     def mostrar_sucesso(self, texto):
 
-        dialogo = QDialog(self)
+        dialogo = DialogoOverlay(self)
 
         dialogo.setWindowTitle("Operação concluída")
-        dialogo.setFixedSize(430, 150)
+        dialogo.setDialogWidth(430)
 
-        layout = QHBoxLayout(dialogo)
+        layout = dialogo.conteudo_layout
+
+        linha = QHBoxLayout()
 
         icone = QLabel("✔")
-
         icone.setStyleSheet("""
             QLabel {
                 color: #16a34a;
@@ -291,12 +303,14 @@ class AutoresView(QWidget):
             }
         """)
 
-        layout.addWidget(icone)
+        linha.addWidget(icone)
 
         mensagem = QLabel(texto)
         mensagem.setWordWrap(True)
 
-        layout.addWidget(mensagem, 1)
+        linha.addWidget(mensagem, 1)
+
+        layout.addLayout(linha)
 
         botoes = QDialogButtonBox(QDialogButtonBox.StandardButton.Ok)
 
@@ -308,15 +322,16 @@ class AutoresView(QWidget):
 
     def mostrar_aviso(self, texto):
 
-        dialogo = QDialog(self)
+        dialogo = DialogoOverlay(self)
 
         dialogo.setWindowTitle("Atenção")
-        dialogo.setFixedSize(430, 150)
+        dialogo.setDialogWidth(430)
 
-        layout = QHBoxLayout(dialogo)
+        layout = dialogo.conteudo_layout
+
+        linha = QHBoxLayout()
 
         icone = QLabel("⚠")
-
         icone.setStyleSheet("""
             QLabel {
                 color: #D97706;
@@ -326,12 +341,14 @@ class AutoresView(QWidget):
             }
         """)
 
-        layout.addWidget(icone)
+        linha.addWidget(icone)
 
         mensagem = QLabel(texto)
         mensagem.setWordWrap(True)
 
-        layout.addWidget(mensagem, 1)
+        linha.addWidget(mensagem, 1)
+
+        layout.addLayout(linha)
 
         botoes = QDialogButtonBox(QDialogButtonBox.StandardButton.Ok)
 

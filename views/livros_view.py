@@ -1,3 +1,4 @@
+import sqlite3
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QColor
 from PySide6.QtWidgets import (
@@ -18,6 +19,7 @@ from PySide6.QtWidgets import (
 
 from repositories.livro_repository import LivroRepository
 from views.formulario_livro import FormularioLivro
+from utils.dialogo_overlay import DialogoOverlay
 
 
 class LivrosView(QWidget):
@@ -106,16 +108,17 @@ class LivrosView(QWidget):
 
         self.tabela.verticalHeader().setVisible(False)
 
-        self.tabela.setColumnCount(6)
+        self.tabela.setColumnCount(7)
 
         self.tabela.setHorizontalHeaderLabels(
             [
                 "ID",
                 "Título",
                 "Autor",
+                "Editora",
                 "ISBN",
                 "Ano",
-                "Status",
+                "Código",
             ]
         )
 
@@ -150,28 +153,15 @@ class LivrosView(QWidget):
 
             self.tabela.setItem(linha, 1, QTableWidgetItem(livro.titulo))
 
-            self.tabela.setItem(linha, 2, QTableWidgetItem(livro.autor_nome))
+            self.tabela.setItem(linha, 2, QTableWidgetItem(livro.autor_nome or ""))
 
-            self.tabela.setItem(linha, 3, QTableWidgetItem(livro.isbn))
+            self.tabela.setItem(linha, 3, QTableWidgetItem(livro.editora_nome or ""))
 
-            self.tabela.setItem(linha, 4, QTableWidgetItem(livro.ano))
+            self.tabela.setItem(linha, 4, QTableWidgetItem(livro.isbn))
 
-            # Formatação do status
-            item_status = QTableWidgetItem(livro.status)
+            self.tabela.setItem(linha, 5, QTableWidgetItem(livro.ano))
 
-            item_status.setTextAlignment(Qt.AlignmentFlag.AlignCenter)
-
-            if livro.status == "Disponível":
-
-                item_status.setBackground(QColor("#DCFCE7"))
-                item_status.setForeground(QColor("#166534"))
-
-            else:
-
-                item_status.setBackground(QColor("#FFEDD5"))
-                item_status.setForeground(QColor("#9A3412"))
-
-            self.tabela.setItem(linha, 5, item_status)
+            self.tabela.setItem(linha, 6, QTableWidgetItem(livro.codigo))
 
         self.tabela.clearSelection()
         self.tabela.setCurrentCell(-1, -1)
@@ -182,17 +172,27 @@ class LivrosView(QWidget):
 
     def novo_livro(self):
 
-        formulario = FormularioLivro()
+        formulario = FormularioLivro(parent=self)
 
-        if formulario.exec():
+        if formulario.exec() == DialogoOverlay.Accepted:
 
-            livro = formulario.livro
+            try:
 
-            self.repository.adicionar(livro)
+                livro = formulario.livro
 
-            self.carregar_livros()
+                self.repository.adicionar(livro)
 
-            self.mostrar_sucesso("Livro cadastrado com sucesso!")
+                self.carregar_livros()
+
+                self.mostrar_sucesso("Livro cadastrado com sucesso!")
+
+            except ValueError as erro:
+
+                self.mostrar_aviso(str(erro))
+
+            except Exception as erro:
+
+                self.mostrar_aviso(f"Não foi possível cadastrar o livro.\n\n{erro}")
 
     # --------------------------------------------------
     # Edição
@@ -215,15 +215,25 @@ class LivrosView(QWidget):
         if not livro:
             return
 
-        formulario = FormularioLivro(livro)
+        formulario = FormularioLivro(livro, self)
 
-        if formulario.exec():
+        if formulario.exec() == DialogoOverlay.Accepted:
 
-            self.repository.atualizar(formulario.livro)
+            try:
 
-            self.carregar_livros()
+                self.repository.atualizar(formulario.livro)
 
-            self.mostrar_sucesso("Livro atualizado com sucesso!")
+                self.carregar_livros()
+
+                self.mostrar_sucesso("Livro atualizado com sucesso!")
+
+            except ValueError as erro:
+
+                self.mostrar_aviso(str(erro))
+
+            except Exception as erro:
+
+                self.mostrar_aviso(f"Não foi possível atualizar o livro.\n\n{erro}")
 
     # --------------------------------------------------
     # Exclusão
@@ -238,22 +248,20 @@ class LivrosView(QWidget):
             return
 
         livro_id = int(self.tabela.item(linha, 0).text())
-
         titulo = self.tabela.item(linha, 1).text()
 
-        dialogo = QDialog(self)
+        # Confirmação de exclusão
+        dialogo = DialogoOverlay(self)
 
         dialogo.setWindowTitle("Confirmar exclusão")
-        dialogo.setFixedWidth(380)
-
-        layout = QVBoxLayout(dialogo)
+        dialogo.setDialogWidth(380)
 
         mensagem = QLabel(f"Deseja realmente excluir o livro:\n\n{titulo}?")
 
         mensagem.setWordWrap(True)
         mensagem.setAlignment(Qt.AlignmentFlag.AlignCenter)
 
-        layout.addWidget(mensagem)
+        dialogo.conteudo_layout.addWidget(mensagem)
 
         botoes = QDialogButtonBox(
             QDialogButtonBox.StandardButton.Yes | QDialogButtonBox.StandardButton.No
@@ -262,24 +270,30 @@ class LivrosView(QWidget):
         botoes.accepted.connect(dialogo.accept)
         botoes.rejected.connect(dialogo.reject)
 
-        layout.addWidget(botoes)
+        dialogo.conteudo_layout.addWidget(botoes)
 
         resposta = dialogo.exec()
 
-        if resposta == QDialog.DialogCode.Accepted:
+        if resposta == DialogoOverlay.Accepted:
 
-            resultado = self.repository.excluir(livro_id)
+            try:
 
-            if resultado:
+                resultado = self.repository.excluir(livro_id)
 
-                self.carregar_livros()
+                if resultado:
 
-                self.mostrar_sucesso("Livro excluído com sucesso!")
+                    self.carregar_livros()
 
-            else:
+                    self.mostrar_sucesso("Livro excluído com sucesso!")
 
-                QMessageBox.warning(
-                    self, "Atenção", "Não foi possível excluir o livro."
+                else:
+
+                    self.mostrar_aviso("Não foi possível excluir o livro.")
+
+            except sqlite3.IntegrityError:
+
+                self.mostrar_aviso(
+                    "Este livro não pode ser excluído! Ele possui exemplares com empréstimos"
                 )
 
     # --------------------------------------------------
@@ -310,79 +324,63 @@ class LivrosView(QWidget):
 
     def mostrar_sucesso(self, texto):
 
-        dialogo = QDialog(self)
+        dialogo = DialogoOverlay(self)
+        dialogo.setWindowTitle("Sucesso")
+        dialogo.setDialogWidth(350)
 
-        dialogo.setWindowTitle("Operação concluída")
-        dialogo.setFixedSize(430, 150)
-
-        layout = QHBoxLayout(dialogo)
+        layout = QHBoxLayout()
 
         icone = QLabel("✔")
-
         icone.setStyleSheet("""
-            QLabel {
-                color: #16a34a;
-                font-size: 32px;
-                font-weight: bold;
-                min-width: 45px;
-            }
+            color: #16a34a;
+            font-size: 24px;
+            font-weight: bold;
         """)
-
-        layout.addWidget(icone)
 
         mensagem = QLabel(texto)
         mensagem.setWordWrap(True)
 
-        mensagem.setAlignment(
-            Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter
-        )
+        layout.addWidget(icone)
+        layout.addWidget(mensagem)
 
-        layout.addWidget(mensagem, 1)
+        dialogo.conteudo_layout.addLayout(layout)
 
         botoes = QDialogButtonBox(QDialogButtonBox.StandardButton.Ok)
 
         botoes.accepted.connect(dialogo.accept)
 
-        layout.addWidget(botoes)
+        dialogo.conteudo_layout.addWidget(botoes)
 
         dialogo.exec()
 
     def mostrar_aviso(self, texto):
 
-        dialogo = QDialog(self)
-
+        dialogo = DialogoOverlay(self)
         dialogo.setWindowTitle("Atenção")
-        dialogo.setFixedSize(430, 150)
+        dialogo.setDialogWidth(350)
 
-        layout = QHBoxLayout(dialogo)
+        layout = QHBoxLayout()
 
         icone = QLabel("⚠")
-
         icone.setStyleSheet("""
-            QLabel {
-                color: #D97706;
-                font-size: 32px;
-                font-weight: bold;
-                min-width: 45px;
-            }
+            color: #d97706;
+            font-size: 24px;
+            font-weight: bold;
         """)
-
-        layout.addWidget(icone)
 
         mensagem = QLabel(texto)
         mensagem.setWordWrap(True)
 
-        mensagem.setAlignment(
-            Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter
-        )
+        layout.addWidget(icone)
+        layout.addWidget(mensagem)
 
-        layout.addWidget(mensagem, 1)
+        dialogo.conteudo_layout.addLayout(layout)
 
         botoes = QDialogButtonBox(QDialogButtonBox.StandardButton.Ok)
 
         botoes.accepted.connect(dialogo.accept)
 
-        layout.addWidget(botoes)
+        dialogo.conteudo_layout.addWidget(botoes)
 
         dialogo.exec()
 

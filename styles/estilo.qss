@@ -106,3 +106,8 @@ QPushButton#btnMenu:checked {
     color: white;
     font-weight: bold;
 }
+
+/* Fundo da barra superior */
+QMainWindow {
+    background-color: #e6efed;
+}

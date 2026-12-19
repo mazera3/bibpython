@@ -11,14 +11,13 @@ from PySide6.QtWidgets import (
     QTableWidget,
     QTableWidgetItem,
     QHeaderView,
-    QDialog,
     QDialogButtonBox,
     QComboBox,
-    QMessageBox,
 )
 
 from repositories.emprestimo_repository import EmprestimoRepository
 from views.formulario_emprestimo import FormularioEmprestimo
+from utils.dialogo_overlay import DialogoOverlay
 
 
 class EmprestimosView(QWidget):
@@ -263,7 +262,7 @@ class EmprestimosView(QWidget):
 
         formulario = FormularioEmprestimo(self)
 
-        if formulario.exec() == QDialog.DialogCode.Accepted:
+        if formulario.exec() == DialogoOverlay.Accepted:
 
             try:
 
@@ -275,7 +274,11 @@ class EmprestimosView(QWidget):
 
             except ValueError as erro:
 
-                QMessageBox.warning(self, "Atenção", str(erro))
+                self.mostrar_aviso(str(erro))
+
+    # --------------------------------------------------
+    # REGISTRAR DEVOLUÇÃO
+    # --------------------------------------------------
 
     # --------------------------------------------------
     # REGISTRAR DEVOLUÇÃO
@@ -307,20 +310,44 @@ class EmprestimosView(QWidget):
 
             return
 
-        resposta = QMessageBox.question(
-            self,
-            "Confirmar devolução",
-            (
-                f"Confirmar a devolução do livro:\n\n"
-                f"{emprestimo.livro_titulo}\n"
-                f"Autor: {emprestimo.livro_autor}\n\n"
-                f"Leitor: {emprestimo.leitor_nome}"
-            ),
-            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
-            QMessageBox.StandardButton.No,
+        # --------------------------------------------------
+        # CONFIRMAÇÃO DE DEVOLUÇÃO
+        # --------------------------------------------------
+
+        dialogo = DialogoOverlay(self)
+
+        dialogo.setWindowTitle("Confirmar devolução")
+        dialogo.setDialogWidth(400)
+
+        mensagem = QLabel(
+            f"Confirmar a devolução do livro:\n\n"
+            f"{emprestimo.livro_titulo}\n"
+            f"Autor: {emprestimo.livro_autor}\n\n"
+            f"Leitor: {emprestimo.leitor_nome}"
         )
 
-        if resposta == QMessageBox.StandardButton.Yes:
+        mensagem.setWordWrap(True)
+        mensagem.setAlignment(Qt.AlignmentFlag.AlignCenter)
+
+        dialogo.conteudo_layout.addWidget(mensagem)
+
+        botoes = QDialogButtonBox(
+            QDialogButtonBox.StandardButton.Yes | QDialogButtonBox.StandardButton.No
+        )
+
+        botoes.button(QDialogButtonBox.StandardButton.Yes).clicked.connect(
+            dialogo.accept
+        )
+
+        botoes.button(QDialogButtonBox.StandardButton.No).clicked.connect(
+            dialogo.reject
+        )
+
+        dialogo.conteudo_layout.addWidget(botoes)
+
+        resposta = dialogo.exec()
+
+        if resposta == DialogoOverlay.Accepted:
 
             resultado = self.repository.registrar_devolucao(emprestimo_id)
 
@@ -332,11 +359,7 @@ class EmprestimosView(QWidget):
 
             else:
 
-                QMessageBox.warning(
-                    self,
-                    "Atenção",
-                    "Não foi possível registrar a devolução.",
-                )
+                self.mostrar_aviso("Não foi possível registrar a devolução.")
 
     # --------------------------------------------------
     # MENSAGENS
@@ -344,12 +367,12 @@ class EmprestimosView(QWidget):
 
     def mostrar_sucesso(self, texto):
 
-        dialogo = QDialog(self)
+        dialogo = DialogoOverlay(self)
 
         dialogo.setWindowTitle("Operação concluída")
-        dialogo.setFixedSize(430, 150)
+        dialogo.setDialogWidth(430)
 
-        layout = QHBoxLayout(dialogo)
+        layout = QHBoxLayout()
 
         icone = QLabel("✔")
 
@@ -373,22 +396,24 @@ class EmprestimosView(QWidget):
 
         layout.addWidget(mensagem, 1)
 
+        dialogo.conteudo_layout.addLayout(layout)
+
         botoes = QDialogButtonBox(QDialogButtonBox.StandardButton.Ok)
 
         botoes.accepted.connect(dialogo.accept)
 
-        layout.addWidget(botoes)
+        dialogo.conteudo_layout.addWidget(botoes)
 
         dialogo.exec()
 
     def mostrar_aviso(self, texto):
 
-        dialogo = QDialog(self)
+        dialogo = DialogoOverlay(self)
 
         dialogo.setWindowTitle("Atenção")
-        dialogo.setFixedSize(430, 150)
+        dialogo.setDialogWidth(430)
 
-        layout = QHBoxLayout(dialogo)
+        layout = QHBoxLayout()
 
         icone = QLabel("⚠")
 
@@ -412,10 +437,12 @@ class EmprestimosView(QWidget):
 
         layout.addWidget(mensagem, 1)
 
+        dialogo.conteudo_layout.addLayout(layout)
+
         botoes = QDialogButtonBox(QDialogButtonBox.StandardButton.Ok)
 
         botoes.accepted.connect(dialogo.accept)
 
-        layout.addWidget(botoes)
+        dialogo.conteudo_layout.addWidget(botoes)
 
         dialogo.exec()

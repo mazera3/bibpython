@@ -1,8 +1,8 @@
+# views/inicio_view.py
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
     QWidget,
     QVBoxLayout,
-    QHBoxLayout,
     QGridLayout,
     QLabel,
     QFrame,
@@ -10,6 +10,9 @@ from PySide6.QtWidgets import (
 
 from repositories.livro_repository import LivroRepository
 from repositories.leitor_repository import LeitorRepository
+from repositories.exemplar_repository import ExemplarRepository
+from repositories.autor_repository import AutorRepository
+from repositories.editora_repository import EditoraRepository
 from repositories.emprestimo_repository import EmprestimoRepository
 
 
@@ -19,117 +22,120 @@ class InicioView(QWidget):
 
         super().__init__(parent)
 
+        # Repositórios
         self.livro_repository = LivroRepository()
         self.leitor_repository = LeitorRepository()
+        self.exemplar_repository = ExemplarRepository()
+        self.autor_repository = AutorRepository()
+        self.editora_repository = EditoraRepository()
         self.emprestimo_repository = EmprestimoRepository()
 
         self.cards = {}
 
         # Layout principal
         layout = QVBoxLayout(self)
-        layout.setAlignment(Qt.AlignmentFlag.AlignTop)
-        layout.setSpacing(20)
+        layout.setSpacing(25)
+        layout.setContentsMargins(20, 20, 20, 20)
 
-        # Título
+        # Título principal
         titulo = QLabel("Painel Geral da Biblioteca")
 
         titulo.setStyleSheet("""
             font-size: 24px;
             font-weight: bold;
-            padding: 15px;
+            color: #1E293B;
+            padding: 5px;
         """)
 
         layout.addWidget(titulo)
 
         # --------------------------------------------------
-        # EMPRÉSTIMOS
+        # ESTATÍSTICAS
         # --------------------------------------------------
 
-        layout.addWidget(self.criar_titulo_secao("Empréstimos"))
+        layout.addWidget(self.criar_titulo_secao("Estatísticas da Biblioteca"))
 
-        grade_emprestimos = QGridLayout()
-        grade_emprestimos.setSpacing(15)
+        grade = QGridLayout()
+        grade.setSpacing(15)
 
-        self.criar_cartao(
-            grade_emprestimos, 0, 0, "Total registrados", "total_emprestimos", "#2563EB"
-        )
+        for coluna in range(3):
+            grade.setColumnStretch(coluna, 1)
 
-        self.criar_cartao(
-            grade_emprestimos,
-            0,
-            1,
-            "Empréstimos ativos",
-            "emprestimos_ativos",
-            "#0891B2",
-        )
+        self.criar_cartao(grade, 0, 0, "Total de Livros", "total_livros", "#2563EB")
 
         self.criar_cartao(
-            grade_emprestimos,
-            0,
-            2,
-            "Empréstimos atrasados",
-            "emprestimos_atrasados",
-            "#DC2626",
+            grade, 0, 1, "Total de Exemplares", "total_exemplares", "#0891B2"
         )
+
+        self.criar_cartao(grade, 0, 2, "Total de Autores", "total_autores", "#7C3AED")
+
+        self.criar_cartao(grade, 1, 0, "Total de Editoras", "total_editoras", "#D97706")
+
+        self.criar_cartao(grade, 1, 1, "Total de Leitores", "total_leitores", "#16A34A")
 
         self.criar_cartao(
-            grade_emprestimos, 0, 3, "Devoluções realizadas", "devolucoes", "#16A34A"
+            grade, 1, 2, "Empréstimos Ativos", "emprestimos_ativos", "#DC2626"
         )
 
-        layout.addLayout(grade_emprestimos)
+        layout.addLayout(grade)
 
+        # --------------------------------------------------
+        # SOBRE O SISTEMA
+        # --------------------------------------------------
+
+        layout.addWidget(self.criar_titulo_secao("Sobre o Sistema"))
+
+        painel = QFrame()
+
+        painel.setStyleSheet("""
+            QFrame {
+                background-color: #FFFFFF;
+                border: 1px solid #E2E8F0;
+                border-radius: 10px;
+            }
+        """)
+
+        painel_layout = QVBoxLayout(painel)
+        painel_layout.setContentsMargins(25, 20, 25, 20)
+        painel_layout.setSpacing(12)
+
+        descricao_titulo = QLabel("Sistema de Gerenciamento de Biblioteca")
+
+        descricao_titulo.setStyleSheet("""
+            font-size: 18px;
+            font-weight: bold;
+            color: #1E293B;
+            border: none;
+        """)
+
+        descricao = QLabel(
+            "Uma solução desenvolvida em Python para facilitar "
+            "a organização e o gerenciamento de bibliotecas.\n\n"
+            "O sistema permite cadastrar e administrar livros, "
+            "exemplares, autores, editoras e leitores, além de "
+            "controlar empréstimos e devoluções.\n\n"
+            "Também oferece recursos de pesquisa, relatórios, "
+            "importação de dados e ferramentas de backup e restauração, "
+            "proporcionando mais organização, segurança e eficiência "
+            "na administração do acervo. Duvidas: mazera3@gmail.com"
+        )
+
+        descricao.setWordWrap(True)
+
+        descricao.setStyleSheet("""
+            font-size: 14px;
+            color: #475569;
+            line-height: 1.5;
+            border: none;
+        """)
+
+        painel_layout.addWidget(descricao_titulo)
+        painel_layout.addWidget(descricao)
+
+        layout.addWidget(painel)
+
+        # Espaço restante
         layout.addStretch()
-
-        # --------------------------------------------------
-        # ACERVO
-        # --------------------------------------------------
-
-        layout.addWidget(self.criar_titulo_secao("Acervo de Livros"))
-
-        grade_livros = QGridLayout()
-        grade_livros.setSpacing(15)
-
-        self.criar_cartao(
-            grade_livros, 0, 0, "Total de livros", "total_livros", "#2563EB"
-        )
-
-        self.criar_cartao(
-            grade_livros, 0, 1, "Disponíveis", "livros_disponiveis", "#16A34A"
-        )
-
-        self.criar_cartao(
-            grade_livros, 0, 2, "Emprestados", "livros_emprestados", "#EA580C"
-        )
-
-        self.criar_cartao(
-            grade_livros,
-            0,
-            3,
-            "Percentual emprestado",
-            "percentual_emprestado",
-            "#7C3AED",
-        )
-
-        layout.addLayout(grade_livros)
-
-        # --------------------------------------------------
-        # LEITORES
-        # --------------------------------------------------
-
-        layout.addWidget(self.criar_titulo_secao("Leitores"))
-
-        grade_leitores = QGridLayout()
-        grade_leitores.setSpacing(15)
-
-        # Mantém a mesma distribuição de colunas dos outros cards
-        for coluna in range(4):
-            grade_leitores.setColumnStretch(coluna, 1)
-
-        self.criar_cartao(
-            grade_leitores, 0, 0, "Leitores cadastrados", "total_leitores", "#0891B2"
-        )
-
-        layout.addLayout(grade_leitores)
 
         # Carregar estatísticas
         self.atualizar_estatisticas()
@@ -146,20 +152,20 @@ class InicioView(QWidget):
             font-size: 17px;
             font-weight: bold;
             color: #334155;
-            padding: 5px 10px;
+            padding: 5px;
         """)
 
         return titulo
 
     # --------------------------------------------------
-    # CRIAÇÃO DOS CARDS
+    # CRIAÇÃO DOS CARTÕES
     # --------------------------------------------------
 
     def criar_cartao(self, grade, linha, coluna, titulo, chave, cor):
 
         cartao = QFrame()
 
-        cartao.setMinimumHeight(110)
+        cartao.setMinimumHeight(115)
 
         cartao.setStyleSheet(f"""
             QFrame {{
@@ -170,26 +176,29 @@ class InicioView(QWidget):
 
         conteudo = QVBoxLayout(cartao)
         conteudo.setContentsMargins(12, 12, 12, 12)
+        conteudo.setSpacing(8)
 
         texto_titulo = QLabel(titulo)
 
+        texto_titulo.setAlignment(Qt.AlignmentFlag.AlignCenter)
+
         texto_titulo.setStyleSheet("""
             color: white;
-            font-size: 13px;
+            font-size: 14px;
             font-weight: bold;
+            border: none;
         """)
-
-        texto_titulo.setAlignment(Qt.AlignmentFlag.AlignCenter)
 
         valor = QLabel("0")
 
+        valor.setAlignment(Qt.AlignmentFlag.AlignCenter)
+
         valor.setStyleSheet("""
             color: white;
-            font-size: 28px;
+            font-size: 30px;
             font-weight: bold;
+            border: none;
         """)
-
-        valor.setAlignment(Qt.AlignmentFlag.AlignCenter)
 
         conteudo.addWidget(texto_titulo)
         conteudo.addWidget(valor)
@@ -204,44 +213,20 @@ class InicioView(QWidget):
 
     def atualizar_estatisticas(self):
 
-        # Livros
-        estatisticas_livros = self.livro_repository.obter_estatisticas()
+        self.cards["total_livros"].setText(str(self.livro_repository.contar_todos()))
 
-        self.cards["total_livros"].setText(str(estatisticas_livros["total"]))
-
-        self.cards["livros_disponiveis"].setText(
-            str(estatisticas_livros["disponiveis"])
+        self.cards["total_exemplares"].setText(
+            str(self.exemplar_repository.contar_todos())
         )
 
-        self.cards["livros_emprestados"].setText(
-            str(estatisticas_livros["emprestados"])
+        self.cards["total_autores"].setText(str(self.autor_repository.contar_todos()))
+
+        self.cards["total_editoras"].setText(
+            str(self.editora_repository.contar_todas())
         )
 
-        self.cards["percentual_emprestado"].setText(
-            f'{estatisticas_livros["percentual_emprestados"]}%'
+        self.cards["total_leitores"].setText(str(len(self.leitor_repository.listar())))
+
+        self.cards["emprestimos_ativos"].setText(
+            str(self.emprestimo_repository.contar_ativos())
         )
-
-        # Leitores
-        leitores = self.leitor_repository.listar()
-
-        self.cards["total_leitores"].setText(str(len(leitores)))
-
-        # Empréstimos
-        emprestimos = self.emprestimo_repository.listar()
-
-        ativos = self.emprestimo_repository.listar_ativos()
-
-        atrasados = self.emprestimo_repository.listar_atrasados()
-
-        total_emprestimos = len(emprestimos)
-        total_ativos = len(ativos)
-
-        devolvidos = total_emprestimos - total_ativos
-
-        self.cards["total_emprestimos"].setText(str(total_emprestimos))
-
-        self.cards["emprestimos_ativos"].setText(str(total_ativos))
-
-        self.cards["emprestimos_atrasados"].setText(str(len(atrasados)))
-
-        self.cards["devolucoes"].setText(str(devolvidos))

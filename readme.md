@@ -374,3 +374,7 @@ touch database/migrations/m008_tornar_data_leitor_opcional.py
 git add .
 git commit -m "importação concluida"
 git push -u origin main
+
+git add .
+git commit -m "refatoração"
+git push -u origin main

@@ -244,6 +244,14 @@ class ImportacaoService:
 
         return " ".join(str(valor).strip().casefold().split())
 
+    # Primeira letra Maiúscula
+    def _padronizar_nome(self, valor):
+
+        if valor is None:
+            return ""
+
+        return " ".join(str(valor).strip().split()).title()
+
     # verificação de duplicidades
     def _verificar_duplicidades_arquivo(self, dados):
         campos_unicos = {
@@ -350,30 +358,33 @@ class ImportacaoService:
     # Autor Padrão
     def _garantir_autor_padrao(self):
 
-        from models.autor import Autor
-
         repository = AutorRepository()
+
+        nome = self._padronizar_nome("Autor não identificado")
 
         with repository.db.conectar() as conn:
 
-            registro = conn.execute("""
+            registro = conn.execute(
+                """
                 SELECT id
                 FROM autores
-                WHERE id = 1
-                """).fetchone()
+                WHERE nome = ? COLLATE NOCASE
+                """,
+                (nome,),
+            ).fetchone()
 
             if registro:
-                return 1
+                return registro[0]
 
-            conn.execute(
+            cursor = conn.execute(
                 """
-                INSERT INTO autores (id, nome)
-                VALUES (1, ?)
+                INSERT INTO autores (nome)
+                VALUES (?)
                 """,
-                ("Autor não identificado",),
+                (nome,),
             )
 
-        return 1
+            return cursor.lastrowid
 
     # Importar Autores
     def _importar_autores(self, registros):
@@ -493,7 +504,7 @@ class ImportacaoService:
                     raise ValueError("Título do livro não informado.")
 
                 livro = Livro(
-                    titulo=str(titulo).strip(),
+                    titulo=self._padronizar_nome(titulo),
                     id_autor=id_autor,
                     id_editora=None,
                     isbn=registro.get("isbn") or "",
