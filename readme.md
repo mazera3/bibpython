@@ -366,10 +366,11 @@ convert icon-16.png icon-32.png icon-48.png icon-256.png biblioteca.ico
 touch services/importacao_service.py
 touch views/importacao_view.py
 
+
 pip install openpyxl
 pip install odfpy
 touch database/migrations/m008_tornar_data_leitor_opcional.py
 
 git add .
-git commit -m "importação"
+git commit -m "importação concluida"
 git push -u origin main

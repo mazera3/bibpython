@@ -1,3 +1,4 @@
+# repositories/leitor_repository.py
 from database.conexao import BancoDados
 from models.leitor import Leitor
 

@@ -12,6 +12,7 @@ from PySide6.QtWidgets import (
 from PySide6.QtCore import Qt
 from repositories.livro_repository import LivroRepository
 from services.backup_service import BackupService
+from views.importacao_view import ImportacaoView
 
 
 class SistemaView(QWidget):
@@ -47,6 +48,11 @@ class SistemaView(QWidget):
 
         self.btn_restaurar = QPushButton("📂 Restaurar Backup")
         self.btn_restaurar.clicked.connect(self.restaurar_backup)
+
+        self.btn_importar = QPushButton("📥 Importar Dados")
+        self.btn_importar.clicked.connect(self.abrir_importacao)
+
+        linha_botoes.addWidget(self.btn_importar)
 
         linha_botoes.addWidget(self.btn_backup)
         linha_botoes.addWidget(self.btn_restaurar)
@@ -146,3 +152,11 @@ class SistemaView(QWidget):
             QMessageBox.warning(
                 self, "Atenção", f"Não foi possível restaurar o backup.\n\n{erro}"
             )
+
+    # --------------------------------------------------
+    # IMPORTAÇÃO
+    # --------------------------------------------------
+
+    def abrir_importacao(self):
+        janela = ImportacaoView(self)
+        janela.exec()
