@@ -98,14 +98,16 @@ class LeitoresView(QWidget):
 
         self.tabela.verticalHeader().setVisible(False)
 
-        self.tabela.setColumnCount(4)
+        self.tabela.setColumnCount(6)
 
         self.tabela.setHorizontalHeaderLabels(
             [
                 "ID",
-                "Nome",
+                "Nome Completo",
                 "Matrícula",
-                "Data",
+                "E-mail",
+                "Telefone",
+                "Data de Nascimento",
             ]
         )
 
@@ -142,7 +144,11 @@ class LeitoresView(QWidget):
 
             self.tabela.setItem(linha, 2, QTableWidgetItem(leitor.matricula))
 
-            self.tabela.setItem(linha, 3, QTableWidgetItem(leitor.data or ""))
+            self.tabela.setItem(linha, 3, QTableWidgetItem(leitor.email))
+
+            self.tabela.setItem(linha, 4, QTableWidgetItem(leitor.telefone))
+
+            self.tabela.setItem(linha, 5, QTableWidgetItem(leitor.data or ""))
 
         self.tabela.clearSelection()
         self.tabela.setCurrentCell(-1, -1)

@@ -1,14 +1,15 @@
-# views/formulario_leitor.py
+# views.formulario_leitor
 from PySide6.QtWidgets import (
-    QVBoxLayout,
     QFormLayout,
     QLineEdit,
+    QComboBox,
     QDialogButtonBox,
     QLabel,
 )
 
 from models.leitor import Leitor
 from utils.dialogo_overlay import DialogoOverlay
+from utils.constantes import OPCOES_SEXO, TIPOS_LEITOR
 
 
 class FormularioLeitor(DialogoOverlay):
@@ -20,24 +21,46 @@ class FormularioLeitor(DialogoOverlay):
         self.leitor_original = leitor
 
         self.setWindowTitle("Novo Leitor" if leitor is None else "Editar Leitor")
-
-        self.setDialogWidth(420)
+        self.setDialogWidth(460)
 
         layout = self.conteudo_layout
 
         formulario = QFormLayout()
 
+        # Nome
         self.campo_nome = QLineEdit()
         self.campo_nome.setPlaceholderText("Nome completo")
 
+        # Matrícula
         self.campo_matricula = QLineEdit()
         self.campo_matricula.setPlaceholderText("Número da matrícula")
 
+        # Sexo
+        self.combo_sexo = QComboBox()
+        self.combo_sexo.addItems(OPCOES_SEXO)
+
+        # Telefone
+        self.campo_telefone = QLineEdit()
+        self.campo_telefone.setPlaceholderText("(00) 00000-0000")
+
+        # E-mail
+        self.campo_email = QLineEdit()
+        self.campo_email.setPlaceholderText("email@exemplo.com")
+
+        # Tipo de leitor
+        self.combo_tipo_leitor = QComboBox()
+        self.combo_tipo_leitor.addItems(TIPOS_LEITOR)
+
+        # Data
         self.campo_data = QLineEdit()
         self.campo_data.setPlaceholderText("DD/MM/AAAA")
 
         formulario.addRow("Nome:", self.campo_nome)
         formulario.addRow("Matrícula:", self.campo_matricula)
+        formulario.addRow("Sexo:", self.combo_sexo)
+        formulario.addRow("Telefone:", self.campo_telefone)
+        formulario.addRow("E-mail:", self.campo_email)
+        formulario.addRow("Tipo de leitor:", self.combo_tipo_leitor)
         formulario.addRow("Data:", self.campo_data)
 
         layout.addLayout(formulario)
@@ -60,6 +83,14 @@ class FormularioLeitor(DialogoOverlay):
         self.campo_nome.setText(leitor.nome)
         self.campo_matricula.setText(leitor.matricula)
         self.campo_data.setText(leitor.data or "")
+        self.campo_telefone.setText(leitor.telefone or "")
+        self.campo_email.setText(leitor.email or "")
+
+        self.combo_sexo.setCurrentText(leitor.sexo if leitor.sexo else OPCOES_SEXO[2])
+
+        self.combo_tipo_leitor.setCurrentText(
+            leitor.tipo_leitor if leitor.tipo_leitor else TIPOS_LEITOR[0]
+        )
 
     def mostrar_aviso(self, texto):
 
@@ -74,7 +105,6 @@ class FormularioLeitor(DialogoOverlay):
         dialogo.conteudo_layout.addWidget(mensagem)
 
         botoes = QDialogButtonBox(QDialogButtonBox.StandardButton.Ok)
-
         botoes.accepted.connect(dialogo.accept)
 
         dialogo.conteudo_layout.addWidget(botoes)
@@ -86,6 +116,11 @@ class FormularioLeitor(DialogoOverlay):
         nome = self.campo_nome.text().strip()
         matricula = self.campo_matricula.text().strip()
         data = self.campo_data.text().strip()
+        telefone = self.campo_telefone.text().strip()
+        email = self.campo_email.text().strip()
+
+        sexo = self.combo_sexo.currentText()
+        tipo_leitor = self.combo_tipo_leitor.currentText()
 
         if not nome:
             self.mostrar_aviso("Informe o nome do leitor.")
@@ -102,6 +137,10 @@ class FormularioLeitor(DialogoOverlay):
             nome=nome,
             matricula=matricula,
             data=data,
+            sexo=sexo,
+            telefone=telefone,
+            email=email,
+            tipo_leitor=tipo_leitor,
         )
 
         self.accept()

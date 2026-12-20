@@ -8,11 +8,18 @@ from PySide6.QtWidgets import (
     QPushButton,
     QFileDialog,
     QMessageBox,
+    QSpinBox,
+    QGroupBox,
+    QFormLayout,
+    QDialogButtonBox,
 )
+
 from PySide6.QtCore import Qt
 from repositories.livro_repository import LivroRepository
 from services.backup_service import BackupService
 from views.importacao_view import ImportacaoView
+from repositories.configuracao_repository import ConfiguracaoRepository
+from utils.dialogo_overlay import DialogoOverlay
 
 
 class SistemaView(QWidget):
@@ -21,6 +28,8 @@ class SistemaView(QWidget):
         super().__init__()
 
         self.repository = LivroRepository()
+
+        self.configuracao_repository = ConfiguracaoRepository()
 
         layout = QVBoxLayout(self)
         layout.setAlignment(Qt.AlignmentFlag.AlignTop)
@@ -39,6 +48,54 @@ class SistemaView(QWidget):
             "Gerenciamento de segurança e manutenção dos dados da biblioteca."
         )
         layout.addWidget(descricao)
+
+        # --------------------------------------------------
+        # CONFIGURAÇÕES DE EMPRÉSTIMOS
+        # --------------------------------------------------
+
+        # --------------------------------------------------
+        # CONFIGURAÇÕES DE EMPRÉSTIMOS
+        # --------------------------------------------------
+
+        grupo_configuracoes = QGroupBox("⚙️ Configurações de Empréstimos")
+        grupo_configuracoes.setStyleSheet("""
+            QGroupBox {
+                margin-top: 12px;
+                padding-top: 12px;
+                font-weight: bold;
+            }
+
+            QGroupBox::title {
+                subcontrol-origin: margin;
+                subcontrol-position: top left;
+                left: 12px;
+                padding: 0 6px;
+            }
+        """)
+
+        layout_configuracoes = QHBoxLayout(grupo_configuracoes)
+
+        label_prazo = QLabel("Prazo padrão de empréstimo:")
+
+        self.spin_prazo_emprestimo = QSpinBox()
+        self.spin_prazo_emprestimo.setRange(1, 365)
+        self.spin_prazo_emprestimo.setSuffix(" dias")
+        self.spin_prazo_emprestimo.setFixedWidth(120)
+
+        prazo = self.configuracao_repository.obter_prazo_emprestimo()
+        self.spin_prazo_emprestimo.setValue(prazo)
+
+        self.btn_salvar_configuracoes = QPushButton("💾 Salvar")
+        self.btn_salvar_configuracoes.setFixedWidth(130)
+
+        self.btn_salvar_configuracoes.clicked.connect(self.salvar_configuracoes)
+
+        layout_configuracoes.addWidget(label_prazo)
+        layout_configuracoes.addWidget(self.spin_prazo_emprestimo)
+        layout_configuracoes.addWidget(self.btn_salvar_configuracoes)
+        layout_configuracoes.addStretch()
+
+        layout.addWidget(grupo_configuracoes)
 
         # --------------------------------------------------
         # IMPORTAÇÃO DE DADOS
@@ -73,6 +130,21 @@ class SistemaView(QWidget):
 
         layout.addLayout(linha_botoes)
         layout.addStretch()
+
+    # SALVAR CONFIGURAÇÕES
+    def salvar_configuracoes(self):
+
+        prazo = self.spin_prazo_emprestimo.value()
+
+        try:
+            self.configuracao_repository.atualizar_prazo_emprestimo(prazo)
+
+            self.mostrar_sucesso("Configurações salvas com sucesso!")
+
+        except Exception as erro:
+            QMessageBox.warning(
+                self, "Atenção", f"Não foi possível salvar as configurações.\n\n{erro}"
+            )
 
     # --------------------------------------------------
     # BACKUP
@@ -165,3 +237,23 @@ class SistemaView(QWidget):
             QMessageBox.warning(
                 self, "Atenção", f"Não foi possível restaurar o backup.\n\n{erro}"
             )
+
+    # MENSAGEM DE SUCESSO
+    def mostrar_sucesso(self, texto):
+
+        dialogo = DialogoOverlay(self)
+        dialogo.setWindowTitle("Operação concluída")
+        dialogo.setDialogWidth(350)
+
+        mensagem = QLabel(texto)
+        mensagem.setWordWrap(True)
+
+        dialogo.conteudo_layout.addWidget(mensagem)
+
+        botoes = QDialogButtonBox(QDialogButtonBox.StandardButton.Ok)
+
+        botoes.accepted.connect(dialogo.accept)
+
+        dialogo.conteudo_layout.addWidget(botoes)
+
+        dialogo.exec()

@@ -109,11 +109,11 @@ class EmprestimosView(QWidget):
         self.tabela.setHorizontalHeaderLabels(
             [
                 "ID",
+                "tombo",
                 "Livro",
                 "Autor",
                 "Leitor",
                 "Empréstimo",
-                "Prevista",
                 "Devolução",
                 "Situação",
             ]
@@ -180,22 +180,18 @@ class EmprestimosView(QWidget):
 
             self.tabela.setItem(linha, 0, QTableWidgetItem(str(emprestimo.id)))
 
-            self.tabela.setItem(linha, 1, QTableWidgetItem(emprestimo.livro_titulo))
+            self.tabela.setItem(linha, 1, QTableWidgetItem(str(emprestimo.tombo)))
 
-            self.tabela.setItem(linha, 2, QTableWidgetItem(emprestimo.livro_autor))
+            self.tabela.setItem(linha, 2, QTableWidgetItem(emprestimo.livro_titulo))
 
-            self.tabela.setItem(linha, 3, QTableWidgetItem(emprestimo.leitor_nome))
+            self.tabela.setItem(linha, 3, QTableWidgetItem(emprestimo.livro_autor))
 
-            self.tabela.setItem(
-                linha,
-                4,
-                QTableWidgetItem(self.formatar_data(emprestimo.data_emprestimo)),
-            )
+            self.tabela.setItem(linha, 4, QTableWidgetItem(emprestimo.leitor_nome))
 
             self.tabela.setItem(
                 linha,
                 5,
-                QTableWidgetItem(self.formatar_data(emprestimo.data_prevista)),
+                QTableWidgetItem(self.formatar_data(emprestimo.data_emprestimo)),
             )
 
             self.tabela.setItem(

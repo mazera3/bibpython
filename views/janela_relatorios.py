@@ -50,7 +50,6 @@ class JanelaRelatorios(QWidget):
         self.btn_exportar.setFixedWidth(170)
         self.btn_exportar.setFixedHeight(38)
         self.btn_exportar.clicked.connect(self.exportar_pdf)
-
         linha_botoes.addWidget(self.btn_exportar)
 
         # Relatório de exemplares
@@ -58,13 +57,18 @@ class JanelaRelatorios(QWidget):
         self.btn_exemplares.setFixedWidth(190)
         self.btn_exemplares.setFixedHeight(38)
         self.btn_exemplares.clicked.connect(self.exportar_exemplares_pdf)
-
         linha_botoes.addWidget(self.btn_exemplares)
+
+        # Relatório de leitores
+        self.btn_leitores = QPushButton("👥 Relatório de Leitores")
+        self.btn_leitores.setFixedWidth(180)
+        self.btn_leitores.setFixedHeight(38)
+        self.btn_leitores.clicked.connect(self.exportar_leitores_pdf)
+        linha_botoes.addWidget(self.btn_leitores)
 
         linha_botoes.addStretch()
 
         layout.addLayout(linha_botoes)
-        # ****************************
 
         layout.addStretch()
 
@@ -145,6 +149,37 @@ class JanelaRelatorios(QWidget):
                 self,
                 "Erro na exportação",
                 f"Não foi possível gerar o relatório:\n{erro}",
+            )
+
+    # Exportar relatório de leitores
+    def exportar_leitores_pdf(self):
+
+        caminho, _ = QFileDialog.getSaveFileName(
+            self,
+            "Salvar relatório de leitores",
+            "relatorio_leitores.pdf",
+            "Arquivos PDF (*.pdf)",
+        )
+
+        if not caminho:
+            return
+
+        if not caminho.lower().endswith(".pdf"):
+            caminho += ".pdf"
+
+        try:
+            leitores_repo = LeitorRepository()
+            leitores = leitores_repo.listar()
+
+            RelatorioPDF.gerar_leitores(caminho, leitores)
+
+            self.mostrar_sucesso("Relatório de leitores gerado com sucesso!")
+
+        except Exception as erro:
+            QMessageBox.warning(
+                self,
+                "Erro na exportação",
+                f"Não foi possível gerar o PDF:\n{erro}",
             )
 
     def resizeEvent(self, event):

@@ -1,24 +1,34 @@
 # repositories/leitor_repository.py
 import sqlite3
+
 from database.conexao import BancoDados
 from models.leitor import Leitor
+from utils.constantes import OPCOES_SEXO, TIPOS_LEITOR
 
 
 class LeitorRepository:
 
     def __init__(self):
-
         self.db = BancoDados()
 
     # Normalização
     def normalizar_nome(self, nome):
-
         return " ".join(nome.strip().split()).title()
 
-    # metodo adicionar
+    # Validação
+    def validar_dados(self, leitor):
+
+        if leitor.sexo and leitor.sexo not in OPCOES_SEXO:
+            raise ValueError("Sexo inválido.")
+
+        if leitor.tipo_leitor and leitor.tipo_leitor not in TIPOS_LEITOR:
+            raise ValueError("Tipo de leitor inválido.")
+
+    # Adicionar
     def adicionar(self, leitor: Leitor):
 
         leitor.nome = self.normalizar_nome(leitor.nome)
+        self.validar_dados(leitor)
 
         try:
             with self.db.conectar() as conn:
@@ -28,11 +38,23 @@ class LeitorRepository:
                     INSERT INTO leitores (
                         nome,
                         matricula,
-                        data
+                        data,
+                        sexo,
+                        telefone,
+                        email,
+                        tipo_leitor
                     )
-                    VALUES (?, ?, ?)
+                    VALUES (?, ?, ?, ?, ?, ?, ?)
                     """,
-                    (leitor.nome, leitor.matricula, leitor.data),
+                    (
+                        leitor.nome,
+                        leitor.matricula,
+                        leitor.data,
+                        leitor.sexo,
+                        leitor.telefone,
+                        leitor.email,
+                        leitor.tipo_leitor,
+                    ),
                 )
 
                 leitor.id = cursor.lastrowid
@@ -46,101 +68,110 @@ class LeitorRepository:
 
             raise
 
-    # metodo listar
+    # Listar
     def listar(self):
 
         with self.db.conectar() as conn:
 
-            cursor = conn.execute("""
+            registros = conn.execute("""
                 SELECT
                     id,
                     nome,
                     matricula,
-                    data
+                    data,
+                    sexo,
+                    telefone,
+                    email,
+                    tipo_leitor
                 FROM leitores
-                ORDER BY id
-            """)
+                ORDER BY nome
+            """).fetchall()
 
-            registros = cursor.fetchall()
+        return [self._converter_registro(registro) for registro in registros]
 
-        leitores = []
-
-        for registro in registros:
-
-            leitor = Leitor(
-                id=registro[0],
-                nome=registro[1],
-                matricula=registro[2],
-                data=registro[3] or "",
-            )
-
-            leitores.append(leitor)
-
-        return leitores
-
-    # metodo buscar
+    # Buscar
     def buscar(self, termo):
 
         with self.db.conectar() as conn:
 
-            cursor = conn.execute(
+            registros = conn.execute(
                 """
                 SELECT
                     id,
                     nome,
                     matricula,
-                    data
+                    data,
+                    sexo,
+                    telefone,
+                    email,
+                    tipo_leitor
                 FROM leitores
                 WHERE nome LIKE ? OR matricula LIKE ?
                 ORDER BY nome
                 """,
                 (f"%{termo}%", f"%{termo}%"),
-            )
+            ).fetchall()
 
-            registros = cursor.fetchall()
+        return [self._converter_registro(registro) for registro in registros]
 
-        leitores = []
+    # Converter registro em objeto
+    def _converter_registro(self, registro):
 
-        for registro in registros:
+        return Leitor(
+            id=registro[0],
+            nome=registro[1],
+            matricula=registro[2],
+            data=registro[3] or "",
+            sexo=registro[4] or "",
+            telefone=registro[5] or "",
+            email=registro[6] or "",
+            tipo_leitor=registro[7] or "",
+        )
 
-            leitor = Leitor(
-                id=registro[0],
-                nome=registro[1],
-                matricula=registro[2],
-                data=registro[3] or "",
-            )
-
-            leitores.append(leitor)
-
-        return leitores
-
-    # atualizar
+    # Atualizar
     def atualizar(self, leitor: Leitor):
 
         leitor.nome = self.normalizar_nome(leitor.nome)
+        self.validar_dados(leitor)
 
-        with self.db.conectar() as conn:
+        try:
+            with self.db.conectar() as conn:
 
-            cursor = conn.execute(
-                """
-                UPDATE leitores
-                SET
-                    nome = ?,
-                    matricula = ?,
-                    data = ?
-                WHERE id = ?
-                """,
-                (
-                    leitor.nome,
-                    leitor.matricula,
-                    leitor.data,
-                    leitor.id,
-                ),
-            )
+                cursor = conn.execute(
+                    """
+                    UPDATE leitores
+                    SET
+                        nome = ?,
+                        matricula = ?,
+                        data = ?,
+                        sexo = ?,
+                        telefone = ?,
+                        email = ?,
+                        tipo_leitor = ?
+                    WHERE id = ?
+                    """,
+                    (
+                        leitor.nome,
+                        leitor.matricula,
+                        leitor.data,
+                        leitor.sexo,
+                        leitor.telefone,
+                        leitor.email,
+                        leitor.tipo_leitor,
+                        leitor.id,
+                    ),
+                )
 
-            return cursor.rowcount > 0
+                return cursor.rowcount > 0
 
-    # metodo excluir
+        except sqlite3.IntegrityError as erro:
+
+            if "leitores.matricula" in str(erro):
+                raise ValueError("Já existe um leitor cadastrado com esta matrícula.")
+
+            raise
+
+    # Excluir
     def excluir(self, leitor_id):
 
         with self.db.conectar() as conn:

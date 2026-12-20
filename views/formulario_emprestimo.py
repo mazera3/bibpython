@@ -9,15 +9,18 @@ from PySide6.QtWidgets import (
     QDialogButtonBox,
     QLabel,
     QHBoxLayout,
+    QLineEdit,
+    QCompleter,
 )
 
-from PySide6.QtCore import QDate
+from PySide6.QtCore import QDate, Qt
 
 from models.emprestimo import Emprestimo
 from repositories.livro_repository import LivroRepository
 from repositories.leitor_repository import LeitorRepository
 from repositories.exemplar_repository import ExemplarRepository
 from utils.dialogo_overlay import DialogoOverlay
+from repositories.configuracao_repository import ConfiguracaoRepository
 
 
 class FormularioEmprestimo(DialogoOverlay):
@@ -29,6 +32,7 @@ class FormularioEmprestimo(DialogoOverlay):
         self.livros_repository = LivroRepository()
         self.leitores_repository = LeitorRepository()
         self.exemplares_repository = ExemplarRepository()
+        self.configuracao_repository = ConfiguracaoRepository()
 
         self.emprestimo = None
 
@@ -37,60 +41,79 @@ class FormularioEmprestimo(DialogoOverlay):
 
         formulario = QFormLayout()
 
-        # --------------------------------------------------
-        # LIVROS
-        # --------------------------------------------------
+        # LOCALIZAR EXEMPLAR PELO TOMBO
+        self.campo_tombo = QLineEdit()
+        self.campo_tombo.setPlaceholderText("Digite ou leia o código...")
+        self.campo_tombo.returnPressed.connect(self.localizar_exemplar)
 
-        self.combo_livros = QComboBox()
+        formulario.addRow("Tombo:", self.campo_tombo)
 
-        livros = self.livros_repository.listar()
+        # AUTOCOMPLETAR TOMBO
+        tombos = [
+            exemplar["tombo"]
+            for exemplar in self.exemplares_repository.listar()
+            if exemplar["tombo"]
+        ]
 
-        for livro in livros:
+        self.completer_tombo = QCompleter(tombos, self)
+        self.completer_tombo.setCaseSensitivity(Qt.CaseSensitivity.CaseInsensitive)
+        self.completer_tombo.setFilterMode(Qt.MatchFlag.MatchStartsWith)
+        self.completer_tombo.setCompletionMode(
+            QCompleter.CompletionMode.PopupCompletion
+        )
 
-            exemplares = self.exemplares_repository.listar_por_livro(livro.id)
+        self.campo_tombo.setCompleter(self.completer_tombo)
 
-            disponiveis = [
-                exemplar for exemplar in exemplares if exemplar.status == "Disponível"
-            ]
+        self.completer_tombo.activated.connect(self.selecionar_tombo)
 
-            if disponiveis:
+        # LIVRO LOCALIZADO
+        self.label_livro = QLabel("Nenhum exemplar localizado.")
+        self.label_livro.setWordWrap(True)
 
-                texto = f"{livro.titulo} - {livro.autor_nome}"
+        formulario.addRow("Livro:", self.label_livro)
 
-                if livro.codigo:
-                    texto += f" (Código: {livro.codigo})"
-
-                self.combo_livros.addItem(texto, livro.id)
-
-        formulario.addRow("Livro:", self.combo_livros)
-
-        # --------------------------------------------------
-        # EXEMPLARES DISPONÍVEIS
-        # --------------------------------------------------
-
-        self.combo_exemplares = QComboBox()
-
-        formulario.addRow("Exemplar:", self.combo_exemplares)
-
-        self.combo_livros.currentIndexChanged.connect(self.carregar_exemplares)
-
-        self.carregar_exemplares()
+        self.exemplar_selecionado = None
 
         # --------------------------------------------------
         # LEITORES
         # --------------------------------------------------
 
-        self.combo_leitores = QComboBox()
+        self.campo_leitor = QLineEdit()
+        self.campo_leitor.setPlaceholderText(
+            "Digite o nome ou a matrícula do leitor..."
+        )
 
         leitores = self.leitores_repository.listar()
+
+        self.leitores_por_texto = {}
+
+        sugestoes_leitores = []
 
         for leitor in leitores:
 
             texto = f"{leitor.nome} - Matrícula: {leitor.matricula}"
 
-            self.combo_leitores.addItem(texto, leitor.id)
+            sugestoes_leitores.append(texto)
 
-        formulario.addRow("Leitor:", self.combo_leitores)
+            self.leitores_por_texto[texto] = leitor
+
+        self.completer_leitor = QCompleter(sugestoes_leitores, self)
+
+        self.completer_leitor.setCaseSensitivity(Qt.CaseSensitivity.CaseInsensitive)
+
+        self.completer_leitor.setFilterMode(Qt.MatchFlag.MatchContains)
+
+        self.completer_leitor.setCompletionMode(
+            QCompleter.CompletionMode.PopupCompletion
+        )
+
+        self.campo_leitor.setCompleter(self.completer_leitor)
+
+        self.completer_leitor.activated.connect(self.selecionar_leitor)
+
+        formulario.addRow("Leitor:", self.campo_leitor)
+
+        self.leitor_selecionado = None
 
         # --------------------------------------------------
         # DATA DO EMPRÉSTIMO
@@ -113,7 +136,9 @@ class FormularioEmprestimo(DialogoOverlay):
         self.data_prevista.setCalendarPopup(True)
         self.data_prevista.setDisplayFormat("dd/MM/yyyy")
 
-        data_padrao = date.today() + timedelta(days=14)
+        prazo = self.configuracao_repository.obter_prazo_emprestimo()
+
+        data_padrao = date.today() + timedelta(days=prazo)
 
         self.data_prevista.setDate(
             QDate(data_padrao.year, data_padrao.month, data_padrao.day)
@@ -136,6 +161,23 @@ class FormularioEmprestimo(DialogoOverlay):
         botoes.rejected.connect(self.reject)
 
         self.conteudo_layout.addWidget(botoes)
+
+    # SELECIONAR TOMBO DA LISTA
+    def selecionar_tombo(self, tombo):
+        self.campo_tombo.setText(tombo)
+        self.localizar_exemplar()
+
+    # SELECIONAR LEITOR
+    def selecionar_leitor(self, texto):
+
+        leitor = self.leitores_por_texto.get(texto)
+
+        if leitor is None:
+            return
+
+        self.leitor_selecionado = leitor
+
+        self.campo_leitor.setText(texto)
 
     # --------------------------------------------------
     # MENSAGEM DE AVISO
@@ -179,23 +221,17 @@ class FormularioEmprestimo(DialogoOverlay):
 
     def salvar(self):
 
-        livro_id = self.combo_livros.currentData()
-        leitor_id = self.combo_leitores.currentData()
-        exemplar_id = self.combo_exemplares.currentData()
-
-        if livro_id is None:
-
-            self.mostrar_aviso("Não existem livros disponíveis para empréstimo.")
-            return
+        leitor_id = self.leitor_selecionado.id if self.leitor_selecionado else None
+        exemplar = self.exemplar_selecionado
 
         if leitor_id is None:
 
             self.mostrar_aviso("Não existem leitores cadastrados.")
             return
 
-        if exemplar_id is None:
-
-            self.mostrar_aviso("Não existem exemplares disponíveis para este livro.")
+        if exemplar is None:
+            self.mostrar_aviso("Localize um exemplar disponível pelo tombo.")
+            self.campo_tombo.setFocus()
             return
 
         data_emprestimo = self.data_emprestimo.date().toPython()
@@ -210,35 +246,57 @@ class FormularioEmprestimo(DialogoOverlay):
             return
 
         self.emprestimo = Emprestimo(
-            livro_id=livro_id,
+            livro_id=exemplar.livro_id,
+            exemplar_id=exemplar.id,
             leitor_id=leitor_id,
             data_emprestimo=data_emprestimo.isoformat(),
             data_prevista=data_prevista.isoformat(),
-            exemplar_id=exemplar_id,
         )
 
         self.accept()
 
-    # --------------------------------------------------
-    # CARREGAR EXEMPLARES
-    # --------------------------------------------------
+    # LOCALIZAR EXEMPLAR PELO TOMBO
+    def localizar_exemplar(self):
 
-    def carregar_exemplares(self):
+        tombo = self.campo_tombo.text().strip()
 
-        self.combo_exemplares.clear()
-
-        livro_id = self.combo_livros.currentData()
-
-        if livro_id is None:
+        if not tombo:
+            self.mostrar_aviso("Informe ou leia codigo...")
+            self.campo_tombo.setFocus()
             return
 
-        exemplares = self.exemplares_repository.listar_por_livro(livro_id)
+        exemplar = self.exemplares_repository.buscar_por_tombo(tombo)
 
-        for exemplar in exemplares:
+        if exemplar is None:
+            self.exemplar_selecionado = None
+            self.label_livro.setText("Exemplar não encontrado.")
+            self.mostrar_aviso(
+                f"Não foi encontrado nenhum exemplar com o tombo {tombo}."
+            )
+            self.campo_tombo.selectAll()
+            self.campo_tombo.setFocus()
+            return
 
-            if exemplar.status == "Disponível":
+        if exemplar.status != "Disponível":
+            self.exemplar_selecionado = None
+            self.label_livro.setText(
+                f"{exemplar.livro_titulo} — Exemplar indisponível."
+            )
+            self.mostrar_aviso(
+                f"O exemplar {tombo} não está disponível.\n"
+                f"Situação atual: {exemplar.status}."
+            )
+            self.campo_tombo.selectAll()
+            self.campo_tombo.setFocus()
+            return
 
-                self.combo_exemplares.addItem(
-                    f"Tombo: {exemplar.tombo}",
-                    exemplar.id,
-                )
+        self.exemplar_selecionado = exemplar
+
+        self.label_livro.setText(
+            f"{exemplar.livro_titulo}\n"
+            f"Tombo: {exemplar.tombo}\n"
+            f"Situação: Disponível"
+        )
+
+        # Facilita a leitura do próximo código
+        self.campo_leitor.setFocus()

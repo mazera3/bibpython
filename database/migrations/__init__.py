@@ -9,6 +9,8 @@ from . import m008_tornar_data_leitor_opcional
 from . import m009_unico_isbn_livros
 from . import m010_unico_nome_autores
 from . import m011_unico_nome_editoras
+from . import m012_criar_tabela_configuracoes
+from . import m013_adicionar_dados_leitores
 
 MIGRATIONS = [
     ("m001_criar_tabela_autores", m001_criar_tabela_autores),
@@ -22,4 +24,6 @@ MIGRATIONS = [
     ("m009_unico_isbn_livros", m009_unico_isbn_livros),
     ("m010_unico_nome_autores", m010_unico_nome_autores),
     ("m011_unico_nome_editoras", m011_unico_nome_editoras),
+    ("m012_criar_tabela_configuracoes", m012_criar_tabela_configuracoes),
+    ("m013_adicionar_dados_leitores", m013_adicionar_dados_leitores),
 ]
