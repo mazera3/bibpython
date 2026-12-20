@@ -33,6 +33,36 @@ QPushButton#btnExcluir:pressed {
     background-color: #991B1B;
 }
 
+/* Botão editar - Laranja Bootstrap */
+
+QPushButton#btnEditar {
+    background-color: #FFC107;
+    color: #212529;
+}
+
+QPushButton#btnEditar:hover {
+    background-color: #E0A800;
+}
+
+QPushButton#btnEditar:pressed {
+    background-color: #C69500;
+}
+
+/* Botão exemplares */
+
+QPushButton#btnExemplares {
+    background-color: #23b318;
+    color: #212529;
+}
+
+QPushButton#btnExemplares:hover {
+    background-color: #63cb57;
+}
+
+QPushButton#btnExemplares:pressed {
+    background-color: #0e7d25;
+}
+
 /* Campo de pesquisa */
 
 QLineEdit#campoPesquisa {

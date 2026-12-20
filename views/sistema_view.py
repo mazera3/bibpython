@@ -53,10 +53,6 @@ class SistemaView(QWidget):
         # CONFIGURAÇÕES DE EMPRÉSTIMOS
         # --------------------------------------------------
 
-        # --------------------------------------------------
-        # CONFIGURAÇÕES DE EMPRÉSTIMOS
-        # --------------------------------------------------
-
         grupo_configuracoes = QGroupBox("⚙️ Configurações de Empréstimos")
         grupo_configuracoes.setStyleSheet("""
             QGroupBox {
@@ -122,6 +118,7 @@ class SistemaView(QWidget):
         self.btn_backup.clicked.connect(self.fazer_backup)
 
         self.btn_restaurar = QPushButton("📂 Restaurar Backup")
+        self.btn_restaurar.setObjectName("btnExcluir")
         self.btn_restaurar.clicked.connect(self.restaurar_backup)
 
         linha_botoes.addWidget(self.btn_backup)

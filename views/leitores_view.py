@@ -50,6 +50,7 @@ class LeitoresView(QWidget):
 
         # Botão Editar
         btn_editar = QPushButton("Editar")
+        btn_editar.setObjectName("btnEditar")
         btn_editar.clicked.connect(self.editar_leitor)
 
         # Botão Excluir
@@ -98,7 +99,7 @@ class LeitoresView(QWidget):
 
         self.tabela.verticalHeader().setVisible(False)
 
-        self.tabela.setColumnCount(6)
+        self.tabela.setColumnCount(7)
 
         self.tabela.setHorizontalHeaderLabels(
             [
@@ -108,6 +109,7 @@ class LeitoresView(QWidget):
                 "E-mail",
                 "Telefone",
                 "Data de Nascimento",
+                "sexo",
             ]
         )
 
@@ -149,6 +151,8 @@ class LeitoresView(QWidget):
             self.tabela.setItem(linha, 4, QTableWidgetItem(leitor.telefone))
 
             self.tabela.setItem(linha, 5, QTableWidgetItem(leitor.data or ""))
+
+            self.tabela.setItem(linha, 6, QTableWidgetItem(leitor.sexo))
 
         self.tabela.clearSelection()
         self.tabela.setCurrentCell(-1, -1)

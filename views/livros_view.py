@@ -54,10 +54,12 @@ class LivrosView(QWidget):
 
         # Botão Editar
         btn_editar = QPushButton("Editar")
+        btn_editar.setObjectName("btnEditar")
         btn_editar.clicked.connect(self.editar_livro)
 
         # Botão Gerenciar exemplares
         btn_exemplares = QPushButton("Gerenciar exemplares")
+        btn_exemplares.setObjectName("btnExemplares")
         btn_exemplares.clicked.connect(self.gerenciar_exemplares)
 
         # Botão Excluir

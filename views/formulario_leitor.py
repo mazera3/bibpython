@@ -73,6 +73,11 @@ class FormularioLeitor(DialogoOverlay):
         botoes.accepted.connect(self.salvar)
         botoes.rejected.connect(self.reject)
 
+        botao_salvar = botoes.button(QDialogButtonBox.StandardButton.Save)
+
+        botao_salvar.setDefault(True)
+        botao_salvar.setAutoDefault(True)
+
         layout.addWidget(botoes)
 
         if leitor is not None:
@@ -131,6 +136,30 @@ class FormularioLeitor(DialogoOverlay):
             self.mostrar_aviso("Informe a matrícula do leitor.")
             self.campo_matricula.setFocus()
             return
+
+        # Validar e-mail
+        if email:
+            import re
+
+            padrao_email = r"^[\w.+-]+@[\w-]+(?:\.[\w-]+)+$"
+
+            if not re.match(padrao_email, email):
+                self.mostrar_aviso("Informe um endereço de e-mail válido.")
+                self.campo_email.setFocus()
+                return
+
+        # Validar telefone
+        if telefone:
+            import re
+
+            numeros = re.sub(r"\D", "", telefone)
+
+            if len(numeros) not in (10, 11):
+                self.mostrar_aviso(
+                    "Informe um telefone válido com DDD e 10 ou 11 dígitos."
+                )
+                self.campo_telefone.setFocus()
+                return
 
         self.leitor = Leitor(
             id=self.leitor_original.id if self.leitor_original else None,

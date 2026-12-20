@@ -11,6 +11,7 @@ from PySide6.QtWidgets import (
     QHeaderView,
     QSpinBox,
     QDialogButtonBox,
+    QLineEdit,
 )
 
 from repositories.exemplar_repository import ExemplarRepository
@@ -97,17 +98,25 @@ class ExemplaresView(QWidget):
         # --------------------------------------------------
 
         barra = QHBoxLayout()
+        # Pesquisa
+        self.campo_pesquisa = QLineEdit()
+        self.campo_pesquisa.setObjectName("campoPesquisa")
+        self.campo_pesquisa.setPlaceholderText("Pesquisar por tombo ou livro...")
+
+        self.campo_pesquisa.textChanged.connect(self.filtrar_exemplares)
+        # ****************
 
         self.btn_adicionar = QPushButton("Adicionar exemplares")
         self.btn_adicionar.clicked.connect(self.adicionar_exemplares)
 
         self.btn_atualizar = QPushButton("Atualizar")
-        self.btn_atualizar.clicked.connect(self.carregar_exemplares)
+        self.btn_atualizar.clicked.connect(self.atualizar_tela)
 
         self.btn_excluir = QPushButton("Excluir exemplar")
         self.btn_excluir.setObjectName("btnExcluir")
         self.btn_excluir.clicked.connect(self.excluir_exemplar)
 
+        barra.addWidget(self.campo_pesquisa)
         barra.addWidget(self.btn_adicionar)
         barra.addWidget(self.btn_atualizar)
         barra.addWidget(self.btn_excluir)
@@ -173,6 +182,8 @@ class ExemplaresView(QWidget):
 
         self.livro = livro
 
+        self.campo_pesquisa.clear()
+
         self.label_livro.setText(
             f"Livro: {livro.titulo} | " f"Código de localização: {livro.codigo}"
         )
@@ -185,28 +196,37 @@ class ExemplaresView(QWidget):
 
     def carregar_exemplares(self):
 
+        self.btn_adicionar.setVisible(self.livro is not None)
+
         if self.livro is None:
-            return
 
-        exemplares = self.repository.listar_por_livro(self.livro.id)
+            exemplares = self.repository.listar()
 
-        self.tabela.setRowCount(len(exemplares))
+            self.label_livro.setText("Todos os exemplares cadastrados")
 
-        for linha, exemplar in enumerate(exemplares):
+            self.label_total.setText(f"Total: {len(exemplares)}")
 
-            self.tabela.setItem(linha, 0, QTableWidgetItem(str(exemplar.id)))
+            self.label_disponiveis.setText(
+                f"Disponíveis: {sum(e['status'] == 'Disponível' for e in exemplares)}"
+            )
 
-            self.tabela.setItem(linha, 1, QTableWidgetItem(exemplar.tombo))
+            self.label_emprestados.setText(
+                f"Emprestados: {sum(e['status'] == 'Emprestado' for e in exemplares)}"
+            )
 
-            self.tabela.setItem(linha, 2, QTableWidgetItem(exemplar.livro_titulo))
+            self.label_danificados.setText(
+                f"Danificados: {sum(e['status'] == 'Danificado' for e in exemplares)}"
+            )
 
-            item_status = QTableWidgetItem(exemplar.status)
+        else:
 
-            item_status.setTextAlignment(Qt.AlignmentFlag.AlignCenter)
+            exemplares = self.repository.listar_por_livro(self.livro.id)
 
-            self.tabela.setItem(linha, 3, item_status)
+            self.atualizar_estatisticas()
 
-        self.atualizar_estatisticas()
+        self.exemplares = exemplares
+
+        self.filtrar_exemplares()
 
     # --------------------------------------------------
     # ATUALIZAR ESTATÍSTICAS
@@ -409,3 +429,64 @@ class ExemplaresView(QWidget):
                 "Não foi possível excluir o exemplar. "
                 "Verifique se ele está emprestado."
             )
+
+    # metodo pesquisa
+    def filtrar_exemplares(self):
+
+        pesquisa = self.campo_pesquisa.text().strip().lower()
+
+        if self.livro is None:
+
+            filtrados = [
+                e
+                for e in self.exemplares
+                if pesquisa in str(e["tombo"]).lower()
+                or pesquisa in e["livro_titulo"].lower()
+            ]
+
+        else:
+
+            filtrados = [
+                e
+                for e in self.exemplares
+                if pesquisa in str(e.tombo).lower()
+                or pesquisa in e.livro_titulo.lower()
+            ]
+
+        self.tabela.setRowCount(len(filtrados))
+
+        for linha, exemplar in enumerate(filtrados):
+
+            if self.livro is None:
+
+                valores = [
+                    exemplar["id"],
+                    exemplar["tombo"],
+                    exemplar["livro_titulo"],
+                    exemplar["status"],
+                ]
+
+            else:
+
+                valores = [
+                    exemplar.id,
+                    exemplar.tombo,
+                    exemplar.livro_titulo,
+                    exemplar.status,
+                ]
+
+            for coluna, valor in enumerate(valores):
+
+                item = QTableWidgetItem(str(valor))
+
+                if coluna in (0, 1, 3):
+                    item.setTextAlignment(Qt.AlignmentFlag.AlignCenter)
+
+                self.tabela.setItem(linha, coluna, item)
+
+    # Limpar Tela
+    def atualizar_tela(self):
+
+        self.campo_pesquisa.clear()
+
+        self.carregar_exemplares()

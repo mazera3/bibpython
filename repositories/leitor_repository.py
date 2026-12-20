@@ -1,6 +1,6 @@
 # repositories/leitor_repository.py
 import sqlite3
-
+import re
 from database.conexao import BancoDados
 from models.leitor import Leitor
 from utils.constantes import OPCOES_SEXO, TIPOS_LEITOR
@@ -23,6 +23,22 @@ class LeitorRepository:
 
         if leitor.tipo_leitor and leitor.tipo_leitor not in TIPOS_LEITOR:
             raise ValueError("Tipo de leitor inválido.")
+
+        # Validar e-mail
+        if leitor.email:
+            padrao_email = r"^[\w.+-]+@[\w-]+(?:\.[\w-]+)+$"
+
+            if not re.match(padrao_email, leitor.email):
+                raise ValueError("E-mail inválido.")
+
+        # Validar telefone
+        if leitor.telefone:
+            numeros = re.sub(r"\D", "", leitor.telefone)
+
+            if len(numeros) not in (10, 11):
+                raise ValueError(
+                    "Telefone inválido. Informe DDD e número com 10 ou 11 dígitos."
+                )
 
     # Adicionar
     def adicionar(self, leitor: Leitor):
@@ -84,7 +100,7 @@ class LeitorRepository:
                     email,
                     tipo_leitor
                 FROM leitores
-                ORDER BY nome
+                ORDER BY id
             """).fetchall()
 
         return [self._converter_registro(registro) for registro in registros]

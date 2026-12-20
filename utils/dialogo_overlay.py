@@ -4,7 +4,11 @@ from PySide6.QtWidgets import (
     QFrame,
     QLabel,
     QVBoxLayout,
+    QApplication,
+    QDialogButtonBox,
 )
+
+from PySide6.QtGui import QKeyEvent
 
 
 class DialogoOverlay(QWidget):
@@ -92,8 +96,12 @@ class DialogoOverlay(QWidget):
         self.raise_()
         self.show()
 
+        self._instalar_filtro_teclado()
+
         self._loop = QEventLoop()
         self._loop.exec()
+
+        QApplication.instance().removeEventFilter(self)
 
         return self._resultado
 
@@ -113,7 +121,41 @@ class DialogoOverlay(QWidget):
         if self._loop and self._loop.isRunning():
             self._loop.quit()
 
+    def _instalar_filtro_teclado(self):
+
+        QApplication.instance().installEventFilter(self)
+
     def eventFilter(self, watched, event):
+
+        if event.type() == QEvent.Type.KeyPress and self.isVisible():
+
+            if event.key() == Qt.Key.Key_Escape:
+                self.reject()
+                return True
+
+            if event.key() in (Qt.Key.Key_Return, Qt.Key.Key_Enter):
+
+                # Formulários
+                if hasattr(self, "salvar"):
+                    self.salvar()
+                    return True
+
+                # Caixas de mensagem
+                botoes = self.findChildren(QDialogButtonBox)
+
+                for caixa in botoes:
+
+                    # Prioridade para OK ou Sim
+                    for tipo in (
+                        QDialogButtonBox.StandardButton.Ok,
+                        QDialogButtonBox.StandardButton.Yes,
+                    ):
+
+                        botao = caixa.button(tipo)
+
+                        if botao and botao.isVisible() and botao.isEnabled():
+                            botao.click()
+                            return True
 
         if watched == self.parentWidget() and event.type() == QEvent.Type.Resize:
             self.setGeometry(self.parentWidget().rect())

@@ -39,7 +39,11 @@ class EditorasView(QWidget):
 
         self.btn_novo = QPushButton("Nova Editora")
         self.btn_editar = QPushButton("Editar")
+        self.btn_editar.setObjectName("btnEditar")
+
         self.btn_excluir = QPushButton("Excluir")
+        self.btn_excluir.setObjectName("btnExcluir")
+
         self.btn_atualizar = QPushButton("Atualizar")
 
         self.campo_pesquisa = QLineEdit()

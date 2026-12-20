@@ -91,6 +91,7 @@ class JanelaPrincipal(QMainWindow):
         self.adicionar_botao_menu(layout_submenu, "👤  Autores", 3)
         self.adicionar_botao_menu(layout_submenu, "📝  Editoras", 4)
         self.adicionar_botao_menu(layout_submenu, "👥  Leitores", 5)
+        self.adicionar_botao_menu(layout_submenu, "📦  Exemplares", 6)
 
         layout_menu.addWidget(self.submenu_cadastros)
 
@@ -99,8 +100,8 @@ class JanelaPrincipal(QMainWindow):
         self.btn_cadastros.clicked.connect(self.alternar_submenu_cadastros)
 
         # Demais opções
-        self.adicionar_botao_menu(layout_menu, "📊  RELATÓRIOS", 6)
-        self.adicionar_botao_menu(layout_menu, "⚒️  SISTEMA", 7)
+        self.adicionar_botao_menu(layout_menu, "📊  RELATÓRIOS", 7)
+        self.adicionar_botao_menu(layout_menu, "⚒️  SISTEMA", 8)
 
         layout_menu.addStretch()
 
@@ -153,9 +154,9 @@ class JanelaPrincipal(QMainWindow):
         self.paginas.addWidget(self.autores_view)
         self.paginas.addWidget(self.editoras_view)
         self.paginas.addWidget(self.leitores_view)
+        self.paginas.addWidget(self.exemplares_view)
         self.paginas.addWidget(self.relatorios_view)
         self.paginas.addWidget(self.sistema_view)
-        self.paginas.addWidget(self.exemplares_view)
         # sinal de retorno
         self.exemplares_view.voltar_solicitado.connect(lambda: self.mostrar_pagina(2))
 
@@ -223,8 +224,16 @@ class JanelaPrincipal(QMainWindow):
         elif indice == 5:  # Leitores
             self.leitores_view.carregar_leitores()
 
+        elif indice == 6:  # Exemplares
+
+            self.exemplares_view.livro = None
+
+            self.exemplares_view.label_livro.setText("Todos os exemplares cadastrados")
+
+            self.exemplares_view.carregar_exemplares()
+
         # Manter o submenu aberto quando uma tela de cadastro estiver ativa
-        if indice in (2, 3, 4, 5):
+        if indice in (2, 3, 4, 5, 6):
 
             self.submenu_cadastros.setVisible(True)
             self.btn_cadastros.setText("📑  CADASTROS  ▼")

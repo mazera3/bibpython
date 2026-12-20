@@ -54,6 +54,7 @@ class AutoresView(QWidget):
 
         # Editar
         btn_editar = QPushButton("Editar")
+        btn_editar.setObjectName("btnEditar")
         btn_editar.clicked.connect(self.editar_autor)
 
         # Excluir

@@ -102,13 +102,13 @@ class ImportacaoView(QWidget):
         # Botões
         linha_botoes = QHBoxLayout()
 
-        linha_botoes.addStretch()
-
         self.btn_importar = QPushButton("Importar Dados")
+        self.btn_importar.setFixedWidth(150)
         self.btn_importar.setEnabled(False)
         self.btn_importar.clicked.connect(self.executar_importacao)
 
         linha_botoes.addWidget(self.btn_importar)
+        linha_botoes.addStretch()
 
         layout.addLayout(linha_botoes)
 
