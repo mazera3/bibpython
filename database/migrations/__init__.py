@@ -14,6 +14,7 @@ from . import m013_adicionar_dados_leitores
 from . import m014_criar_tabela_generos
 from . import m015_criar_tabela_tipos
 from . import m016_adicionar_genero_tipo_livros
+from . import m017_adicionar_descricao_generos
 
 MIGRATIONS = [
     ("m001_criar_tabela_autores", m001_criar_tabela_autores),
@@ -32,4 +33,5 @@ MIGRATIONS = [
     ("m014_criar_tabela_generos", m014_criar_tabela_generos),
     ("m015_criar_tabela_tipos", m015_criar_tabela_tipos),
     ("m016_adicionar_genero_tipo_livros", m016_adicionar_genero_tipo_livros),
+    ("m017_adicionar_descricao_generos", m017_adicionar_descricao_generos),
 ]

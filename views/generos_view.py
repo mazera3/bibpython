@@ -67,8 +67,9 @@ class GenerosView(QWidget):
 
         # Tabela
         self.tabela = QTableWidget()
-        self.tabela.setColumnCount(2)
-        self.tabela.setHorizontalHeaderLabels(["ID", "Nome"])
+        self.tabela.setColumnCount(3)
+
+        self.tabela.setHorizontalHeaderLabels(["ID", "Nome", "Descrição"])
 
         self.tabela.setAlternatingRowColors(True)
         self.tabela.setSelectionBehavior(QTableWidget.SelectionBehavior.SelectRows)
@@ -76,9 +77,12 @@ class GenerosView(QWidget):
         self.tabela.setEditTriggers(QTableWidget.EditTrigger.NoEditTriggers)
         self.tabela.verticalHeader().setVisible(False)
 
+        # Cabeçalho
         cabecalho = self.tabela.horizontalHeader()
-        cabecalho.setSectionResizeMode(QHeaderView.ResizeMode.Stretch)
+        cabecalho.setSectionResizeMode(QHeaderView.ResizeMode.Interactive)
         cabecalho.setSectionResizeMode(0, QHeaderView.ResizeMode.ResizeToContents)
+        cabecalho.setSectionResizeMode(1, QHeaderView.ResizeMode.ResizeToContents)
+        cabecalho.setSectionResizeMode(2, QHeaderView.ResizeMode.Stretch)
 
         layout_principal.addWidget(self.tabela)
 
@@ -113,6 +117,8 @@ class GenerosView(QWidget):
             self.tabela.setItem(linha, 0, QTableWidgetItem(str(genero.id)))
 
             self.tabela.setItem(linha, 1, QTableWidgetItem(genero.nome))
+
+            self.tabela.setItem(linha, 2, QTableWidgetItem(genero.descricao or ""))
 
         self.tabela.clearSelection()
         self.tabela.setCurrentCell(-1, -1)

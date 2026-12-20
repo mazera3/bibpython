@@ -13,6 +13,7 @@ from PySide6.QtWidgets import (
     QGroupBox,
     QScrollArea,
     QDialogButtonBox,
+    QMessageBox,
 )
 from utils.dialogo_overlay import DialogoOverlay
 from services.importacao_service import ImportacaoService
@@ -26,10 +27,12 @@ class ImportacaoView(QWidget):
         self.arquivos = {
             "xlsx": None,
             "ods": None,
-            "livros": None,
             "autores": None,
             "editoras": None,
+            "generos": None,
+            "tipos": None,
             "leitores": None,
+            "livros": None,
         }
 
         self.criar_interface()
@@ -164,12 +167,13 @@ class ImportacaoView(QWidget):
     def selecionar_planilha(self, formato):
 
         botao = QPushButton("Selecionar arquivo")
+        botao.setFixedWidth(150)
 
         etiqueta = QLabel("Nenhum arquivo selecionado.")
 
         botao.clicked.connect(lambda: self.escolher_planilha(formato, etiqueta))
 
-        self.layout_arquivos.addWidget(botao)
+        self.layout_arquivos.addWidget(botao, 0, Qt.AlignmentFlag.AlignLeft)
         self.layout_arquivos.addWidget(etiqueta)
 
         self.arquivos[formato + "_label"] = etiqueta
@@ -202,10 +206,12 @@ class ImportacaoView(QWidget):
     def selecionar_csv(self):
 
         entidades = [
-            ("livros", "Livros"),
-            ("autores", "Autores"),
-            ("editoras", "Editoras"),
-            ("leitores", "Leitores"),
+            ("autores", "1. AUTORES"),
+            ("editoras", "2. EDITORAS"),
+            ("generos", "3. GÈNEROS"),
+            ("tipos", "4. TIPOS"),
+            ("leitores", "5. LEITORES"),
+            ("livros", "6. LIVROS"),
         ]
 
         for chave, nome in entidades:
@@ -280,12 +286,16 @@ class ImportacaoView(QWidget):
             "importados": {
                 "autores": 0,
                 "editoras": 0,
+                "generos": 0,
+                "tipos": 0,
                 "leitores": 0,
                 "livros": 0,
             },
             "duplicados": {
                 "autores": 0,
                 "editoras": 0,
+                "generos": 0,
+                "tipos": 0,
                 "leitores": 0,
                 "livros": 0,
             },
@@ -301,10 +311,43 @@ class ImportacaoView(QWidget):
             arquivos_para_importar.append((self.arquivos["ods"], None))
 
         else:
-            for entidade in ("autores", "editoras", "leitores", "livros"):
-                caminho = self.arquivos[entidade]
+            for entidade in (
+                "autores",
+                "editoras",
+                "generos",
+                "tipos",
+                "leitores",
+                "livros",
+            ):
+                caminho = self.arquivos.get(entidade)
 
                 if caminho:
+                    nome_arquivo = Path(caminho).stem.lower()
+
+                    if nome_arquivo != entidade:
+                        dialogo = DialogoOverlay(self)
+
+                        dialogo.setWindowTitle("Nome de arquivo inválido")
+                        dialogo.setDialogWidth(400)
+
+                        mensagem = QLabel(
+                            f"O arquivo selecionado para {entidade.capitalize()} "
+                            f"deve se chamar {entidade}.csv."
+                        )
+
+                        mensagem.setWordWrap(True)
+
+                        dialogo.conteudo_layout.addWidget(mensagem)
+
+                        botoes = QDialogButtonBox(QDialogButtonBox.StandardButton.Ok)
+                        botoes.accepted.connect(dialogo.accept)
+
+                        dialogo.conteudo_layout.addWidget(botoes)
+
+                        dialogo.exec()
+
+                        return
+
                     arquivos_para_importar.append((caminho, entidade))
 
         self.btn_importar.setEnabled(False)
@@ -368,10 +411,17 @@ class ImportacaoView(QWidget):
         """)
 
         dialogo.conteudo_layout.addWidget(titulo)
-
         # Resumo
         resumo = QLabel(
-            f"Importados: {total_importados}\n"
+            "REGISTROS IMPORTADOS\n"
+            f"Autores: {resultado_final['importados']['autores']}\n"
+            f"Editoras: {resultado_final['importados']['editoras']}\n"
+            f"Gêneros: {resultado_final['importados']['generos']}\n"
+            f"Tipos: {resultado_final['importados']['tipos']}\n"
+            f"Leitores: {resultado_final['importados']['leitores']}\n"
+            f"Livros: {resultado_final['importados']['livros']}\n"
+            "\n"
+            f"Total importados: {total_importados}\n"
             f"Duplicados ignorados: {total_duplicados}\n"
             f"Erros: {total_erros}"
         )

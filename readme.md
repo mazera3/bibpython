@@ -268,7 +268,9 @@ python -m tests.testar_autores_view.py
 
 touch tests/testar_editoras_view.py
 python -m tests.testar_editoras_view
-
+```
+# Compilação
+```sh
 # ********** COMPILAÇÃO NO LINUX ********** 
 # Atualizar o arquivo de dependências
 pip freeze > requirements.txt
@@ -349,8 +351,9 @@ mv pacote-biblioteca/usr/share/icons/hicolor/48x48/apps/icon-48.png pacote-bibli
 
 cp icon-256.png pacote-biblioteca/usr/share/icons/hicolor/256x256/apps/
 mv pacote-biblioteca/usr/share/icons/hicolor/256x256/apps/icon-256.png  pacote-biblioteca/usr/share/icons/hicolor/256x256/apps/biblioteca.png
+
 # gerar arquivo .deb
-dpkg-deb --build pacote-biblioteca biblioteca_1.0.3_amd64.deb
+dpkg-deb --build pacote-biblioteca biblioteca_1.0.4_amd64.deb
 
 convert biblioteca.png -resize 256x256 biblioteca.ico
 
@@ -381,4 +384,8 @@ git push -u origin main
 
 git add .
 git commit -m "generos e tipos"
+git push -u origin main
+
+git add .
+git commit -m "generos e tipos - importação"
 git push -u origin main

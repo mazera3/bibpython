@@ -5,6 +5,7 @@ from PySide6.QtWidgets import (
     QDialogButtonBox,
     QPlainTextEdit,
     QLabel,
+    QSizePolicy,
 )
 
 from models.livro import Livro
@@ -49,9 +50,15 @@ class FormularioLivro(DialogoOverlay):
         self.campo_isbn = QLineEdit()
         self.campo_ano = QLineEdit()
 
+        # Campo Sinopse
         self.campo_sinopse = QPlainTextEdit()
         self.campo_sinopse.setPlaceholderText("Digite a sinopse do livro...")
-        self.campo_sinopse.setMaximumHeight(100)
+        self.campo_sinopse.setMinimumHeight(70)
+        self.campo_sinopse.setMaximumHeight(70)
+
+        self.campo_sinopse.setSizePolicy(
+            QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed
+        )
 
         # Carregar autores
         self.combo_autor.addItem("Selecione um autor...", None)

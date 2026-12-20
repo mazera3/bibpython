@@ -23,10 +23,10 @@ class GeneroRepository:
 
                 cursor = conn.execute(
                     """
-                    INSERT INTO generos (nome)
-                    VALUES (?)
+                    INSERT INTO generos (nome, descricao)
+                    VALUES (?, ?)
                     """,
-                    (genero.nome,),
+                    (genero.nome, genero.descricao.strip()),
                 )
 
                 genero.id = cursor.lastrowid
@@ -46,12 +46,19 @@ class GeneroRepository:
         with self.db.conectar() as conn:
 
             registros = conn.execute("""
-                SELECT id, nome
+                SELECT id, nome, descricao
                 FROM generos
                 ORDER BY id
             """).fetchall()
 
-        return [Genero(id=registro[0], nome=registro[1]) for registro in registros]
+        return [
+            Genero(
+                id=registro[0],
+                nome=registro[1],
+                descricao=registro[2] or "",
+            )
+            for registro in registros
+        ]
 
     # Buscar por ID
     def buscar(self, genero_id):
@@ -60,7 +67,7 @@ class GeneroRepository:
 
             registro = conn.execute(
                 """
-                SELECT id, nome
+                SELECT id, nome, descricao
                 FROM generos
                 WHERE id = ?
                 """,
@@ -68,7 +75,11 @@ class GeneroRepository:
             ).fetchone()
 
         if registro:
-            return Genero(id=registro[0], nome=registro[1])
+            return Genero(
+                id=registro[0],
+                nome=registro[1],
+                descricao=registro[2] or "",
+            )
 
         return None
 
@@ -79,7 +90,7 @@ class GeneroRepository:
 
             registros = conn.execute(
                 """
-                SELECT id, nome
+                SELECT id, nome, descricao
                 FROM generos
                 WHERE nome LIKE ?
                 ORDER BY nome
@@ -87,7 +98,14 @@ class GeneroRepository:
                 (f"%{termo}%",),
             ).fetchall()
 
-        return [Genero(id=registro[0], nome=registro[1]) for registro in registros]
+        return [
+            Genero(
+                id=registro[0],
+                nome=registro[1],
+                descricao=registro[2] or "",
+            )
+            for registro in registros
+        ]
 
     # Atualizar
     def atualizar(self, genero: Genero):
@@ -100,10 +118,10 @@ class GeneroRepository:
                 cursor = conn.execute(
                     """
                     UPDATE generos
-                    SET nome = ?
+                    SET nome = ?, descricao = ?
                     WHERE id = ?
                     """,
-                    (genero.nome, genero.id),
+                    (genero.nome, genero.descricao.strip(), genero.id),
                 )
 
                 return cursor.rowcount > 0

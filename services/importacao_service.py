@@ -11,6 +11,8 @@ from repositories.livro_repository import LivroRepository
 from repositories.autor_repository import AutorRepository
 from repositories.editora_repository import EditoraRepository
 from repositories.leitor_repository import LeitorRepository
+from repositories.genero_repository import GeneroRepository
+from repositories.tipo_repository import TipoRepository
 
 
 class ImportacaoService:
@@ -28,7 +30,14 @@ class ImportacaoService:
             return self._ler_ods(caminho)
 
         elif extensao == ".csv":
-            if entidade not in ("livros", "autores", "editoras", "leitores"):
+            if entidade not in (
+                "livros",
+                "autores",
+                "editoras",
+                "generos",
+                "tipos",
+                "leitores",
+            ):
                 raise ValueError("Informe uma entidade válida para o CSV.")
 
             return {entidade: self._ler_csv(caminho)}
@@ -156,13 +165,21 @@ class ImportacaoService:
         estruturas = {
             "livros": {
                 "obrigatorios": {"titulo"},
-                "opcionais": {"codigo", "isbn", "ano", "sinopse"},
+                "opcionais": {"codigo", "isbn", "ano", "sinopse", "genero", "tipo"},
             },
             "autores": {
                 "obrigatorios": {"nome"},
                 "opcionais": set(),
             },
             "editoras": {
+                "obrigatorios": {"nome"},
+                "opcionais": set(),
+            },
+            "generos": {
+                "obrigatorios": {"nome"},
+                "opcionais": {"descricao"},
+            },
+            "tipos": {
                 "obrigatorios": {"nome"},
                 "opcionais": set(),
             },
@@ -207,6 +224,8 @@ class ImportacaoService:
             "livros": ["titulo"],
             "autores": ["nome"],
             "editoras": ["nome"],
+            "generos": ["nome"],
+            "tipos": ["nome"],
             "leitores": ["nome", "matricula"],
         }
 
@@ -258,6 +277,8 @@ class ImportacaoService:
             "livros": "isbn",
             "autores": "nome",
             "editoras": "nome",
+            "generos": "nome",
+            "tipos": "nome",
             "leitores": "matricula",
         }
 
@@ -296,6 +317,8 @@ class ImportacaoService:
         livros = LivroRepository().listar()
         autores = AutorRepository().listar()
         editoras = EditoraRepository().listar()
+        generos = GeneroRepository().listar()
+        tipos = TipoRepository().listar()
         leitores = LeitorRepository().listar()
 
         return {
@@ -304,6 +327,8 @@ class ImportacaoService:
             },
             "autores": {self._normalizar_valor(autor.nome) for autor in autores},
             "editoras": {self._normalizar_valor(editora.nome) for editora in editoras},
+            "generos": {self._normalizar_valor(genero.nome) for genero in generos},
+            "tipos": {self._normalizar_valor(tipo.nome) for tipo in tipos},
             "leitores": {
                 self._normalizar_valor(leitor.matricula) for leitor in leitores
             },
@@ -318,6 +343,8 @@ class ImportacaoService:
             "livros": "isbn",
             "autores": "nome",
             "editoras": "nome",
+            "generos": "nome",
+            "tipos": "nome",
             "leitores": "matricula",
         }
 
@@ -484,6 +511,7 @@ class ImportacaoService:
 
     # Importar Livros
     def _importar_livros(self, registros):
+
         from models.livro import Livro
 
         repository = LivroRepository()
@@ -496,17 +524,58 @@ class ImportacaoService:
         # Garante que o autor padrão exista.
         id_autor = self._garantir_autor_padrao()
 
+        # Carrega gêneros existentes e cria um mapa nome -> ID.
+        generos = GeneroRepository().listar()
+
+        mapa_generos = {
+            self._normalizar_valor(genero.nome): genero.id for genero in generos
+        }
+
+        # Carrega tipos existentes e cria um mapa nome -> ID.
+        tipos = TipoRepository().listar()
+
+        mapa_tipos = {self._normalizar_valor(tipo.nome): tipo.id for tipo in tipos}
+
         for numero_linha, registro in enumerate(registros, start=2):
+
             try:
                 titulo = registro.get("titulo")
 
                 if not titulo or not str(titulo).strip():
                     raise ValueError("Título do livro não informado.")
 
+                # Localiza o gênero pelo nome.
+                nome_genero = registro.get("genero")
+                id_genero = None
+
+                if nome_genero and str(nome_genero).strip():
+
+                    chave_genero = self._normalizar_valor(nome_genero)
+
+                    id_genero = mapa_generos.get(chave_genero)
+
+                    if id_genero is None:
+                        raise ValueError(f"Gênero não encontrado: {nome_genero}.")
+
+                # Localiza o tipo pelo nome.
+                nome_tipo = registro.get("tipo")
+                id_tipo = None
+
+                if nome_tipo and str(nome_tipo).strip():
+
+                    chave_tipo = self._normalizar_valor(nome_tipo)
+
+                    id_tipo = mapa_tipos.get(chave_tipo)
+
+                    if id_tipo is None:
+                        raise ValueError(f"Tipo não encontrado: {nome_tipo}.")
+
                 livro = Livro(
                     titulo=self._padronizar_nome(titulo),
                     id_autor=id_autor,
                     id_editora=None,
+                    id_genero=id_genero,
+                    id_tipo=id_tipo,
                     isbn=registro.get("isbn") or "",
                     ano=str(registro.get("ano") or ""),
                     codigo=registro.get("codigo") or "",
@@ -514,6 +583,7 @@ class ImportacaoService:
                 )
 
                 repository.adicionar(livro)
+
                 resultado["importados"] += 1
 
             except Exception as erro:
@@ -541,12 +611,16 @@ class ImportacaoService:
             "importados": {
                 "autores": 0,
                 "editoras": 0,
+                "generos": 0,
+                "tipos": 0,
                 "leitores": 0,
                 "livros": 0,
             },
             "duplicados": {
                 "autores": duplicados.get("autores", 0),
                 "editoras": duplicados.get("editoras", 0),
+                "generos": duplicados.get("generos", 0),
+                "tipos": duplicados.get("tipos", 0),
                 "leitores": duplicados.get("leitores", 0),
                 "livros": duplicados.get("livros", 0),
             },
@@ -560,6 +634,8 @@ class ImportacaoService:
         metodos = {
             "autores": self._importar_autores,
             "editoras": self._importar_editoras,
+            "generos": self._importar_generos,
+            "tipos": self._importar_tipos,
             "leitores": self._importar_leitores,
             "livros": self._importar_livros,
         }
@@ -568,6 +644,8 @@ class ImportacaoService:
         ordem_importacao = [
             "autores",
             "editoras",
+            "generos",
+            "tipos",
             "leitores",
             "livros",
         ]
@@ -599,5 +677,71 @@ class ImportacaoService:
                 resultado["total_erros"] += 1
 
                 resultado["importados"][entidade_atual] = 0
+
+        return resultado
+
+    # Importar Gêneros
+    def _importar_generos(self, registros):
+
+        from models.genero import Genero
+
+        repository = GeneroRepository()
+
+        resultado = {
+            "importados": 0,
+            "erros": [],
+        }
+
+        for numero_linha, registro in enumerate(registros, start=2):
+
+            try:
+                nome = registro.get("nome")
+                descricao = registro.get("descricao") or ""
+
+                if not nome or not str(nome).strip():
+                    raise ValueError("Nome do gênero não informado.")
+
+                genero = Genero(
+                    nome=self._padronizar_nome(nome),
+                    descricao=str(descricao).strip(),
+                )
+
+                repository.adicionar(genero)
+
+                resultado["importados"] += 1
+
+            except Exception as erro:
+                resultado["erros"].append(f"Linha {numero_linha}: {erro}")
+
+        return resultado
+
+    # Importar Tipos
+    def _importar_tipos(self, registros):
+
+        from models.tipo import Tipo
+
+        repository = TipoRepository()
+
+        resultado = {
+            "importados": 0,
+            "erros": [],
+        }
+
+        for numero_linha, registro in enumerate(registros, start=2):
+
+            try:
+                nome = registro.get("nome")
+
+                if not nome or not str(nome).strip():
+                    raise ValueError("Nome do tipo não informado.")
+
+                tipo = Tipo(nome=self._padronizar_nome(nome))
+
+                repository.adicionar(tipo)
+
+                resultado["importados"] += 1
+
+            except Exception as erro:
+                resultado["erros"].append(f"Linha {numero_linha}: {erro}")
 
         return resultado
