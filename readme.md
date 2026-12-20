@@ -379,3 +379,6 @@ git add .
 git commit -m "menu exemplares"
 git push -u origin main
 
+git add .
+git commit -m "generos e tipos"
+git push -u origin main

@@ -110,7 +110,7 @@ class LivrosView(QWidget):
 
         self.tabela.verticalHeader().setVisible(False)
 
-        self.tabela.setColumnCount(7)
+        self.tabela.setColumnCount(9)
 
         self.tabela.setHorizontalHeaderLabels(
             [
@@ -118,6 +118,8 @@ class LivrosView(QWidget):
                 "Título",
                 "Autor",
                 "Editora",
+                "Gênero",
+                "Tipo",
                 "ISBN",
                 "Ano",
                 "Código",
@@ -126,9 +128,11 @@ class LivrosView(QWidget):
 
         cabecalho = self.tabela.horizontalHeader()
 
-        cabecalho.setSectionResizeMode(QHeaderView.ResizeMode.Stretch)
+        # Ajusta automaticamente conforme o conteúdo
+        cabecalho.setSectionResizeMode(QHeaderView.ResizeMode.ResizeToContents)
 
-        cabecalho.setSectionResizeMode(0, QHeaderView.ResizeMode.ResizeToContents)
+        # A coluna Título ocupa o espaço restante
+        cabecalho.setSectionResizeMode(1, QHeaderView.ResizeMode.Stretch)
 
         layout.addWidget(self.tabela, stretch=1)
 
@@ -159,11 +163,15 @@ class LivrosView(QWidget):
 
             self.tabela.setItem(linha, 3, QTableWidgetItem(livro.editora_nome or ""))
 
-            self.tabela.setItem(linha, 4, QTableWidgetItem(livro.isbn))
+            self.tabela.setItem(linha, 4, QTableWidgetItem(livro.genero_nome or ""))
 
-            self.tabela.setItem(linha, 5, QTableWidgetItem(livro.ano))
+            self.tabela.setItem(linha, 5, QTableWidgetItem(livro.tipo_nome or ""))
 
-            self.tabela.setItem(linha, 6, QTableWidgetItem(livro.codigo))
+            self.tabela.setItem(linha, 6, QTableWidgetItem(livro.isbn or ""))
+
+            self.tabela.setItem(linha, 7, QTableWidgetItem(livro.ano or ""))
+
+            self.tabela.setItem(linha, 8, QTableWidgetItem(livro.codigo or ""))
 
         self.tabela.clearSelection()
         self.tabela.setCurrentCell(-1, -1)

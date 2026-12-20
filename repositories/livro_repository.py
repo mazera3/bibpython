@@ -1,5 +1,5 @@
-# repositories/livro_repository.py
 import sqlite3
+
 from database.conexao import BancoDados
 from models.livro import Livro
 
@@ -30,6 +30,10 @@ class LivroRepository:
             status=registro[8],
             autor_nome=registro[9],
             editora_nome=registro[10] or "",
+            id_genero=registro[11],
+            id_tipo=registro[12],
+            genero_nome=registro[13] or "",
+            tipo_nome=registro[14] or "",
         )
 
     # Consulta base com relacionamentos
@@ -47,7 +51,11 @@ class LivroRepository:
                 l.sinopse,
                 l.status,
                 a.nome AS autor_nome,
-                e.nome AS editora_nome
+                e.nome AS editora_nome,
+                l.id_genero,
+                l.id_tipo,
+                g.nome AS genero_nome,
+                t.nome AS tipo_nome
 
             FROM livros l
 
@@ -56,6 +64,12 @@ class LivroRepository:
 
             LEFT JOIN editoras e
                 ON e.id = l.id_editora
+
+            LEFT JOIN generos g
+                ON g.id = l.id_genero
+
+            LEFT JOIN tipos t
+                ON t.id = l.id_tipo
         """
 
     # Adicionar
@@ -77,9 +91,11 @@ class LivroRepository:
                         ano,
                         codigo,
                         sinopse,
-                        status
+                        status,
+                        id_genero,
+                        id_tipo
                     )
-                    VALUES (?, ?, ?, ?, ?, ?, ?, 'Disponível')
+                    VALUES (?, ?, ?, ?, ?, ?, ?, 'Disponível', ?, ?)
                     """,
                     (
                         livro.titulo,
@@ -89,6 +105,8 @@ class LivroRepository:
                         livro.ano,
                         livro.codigo,
                         livro.sinopse,
+                        livro.id_genero,
+                        livro.id_tipo,
                     ),
                 )
 
@@ -130,10 +148,14 @@ class LivroRepository:
                         OR e.nome LIKE ?
                         OR l.isbn LIKE ?
                         OR l.codigo LIKE ?
+                        OR g.nome LIKE ?
+                        OR t.nome LIKE ?
 
                     ORDER BY l.titulo
                 """,
                 (
+                    f"%{termo}%",
+                    f"%{termo}%",
                     f"%{termo}%",
                     f"%{termo}%",
                     f"%{termo}%",
@@ -146,7 +168,7 @@ class LivroRepository:
 
         return [self._converter_registro(registro) for registro in registros]
 
-    # Buscar por id
+    # Buscar por ID
     def buscar_por_id(self, livro_id):
 
         with self.db.conectar() as conn:
@@ -184,7 +206,9 @@ class LivroRepository:
                         isbn = ?,
                         ano = ?,
                         codigo = ?,
-                        sinopse = ?
+                        sinopse = ?,
+                        id_genero = ?,
+                        id_tipo = ?
 
                     WHERE id = ?
                     """,
@@ -196,6 +220,8 @@ class LivroRepository:
                         livro.ano,
                         livro.codigo,
                         livro.sinopse,
+                        livro.id_genero,
+                        livro.id_tipo,
                         livro.id,
                     ),
                 )

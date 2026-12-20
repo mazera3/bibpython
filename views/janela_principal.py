@@ -23,6 +23,8 @@ from views.sistema_view import SistemaView
 from views.autores_view import AutoresView
 from views.editoras_view import EditorasView
 from views.exemplares_view import ExemplaresView
+from views.generos_view import GenerosView
+from views.tipos_view import TiposView
 
 
 class JanelaPrincipal(QMainWindow):
@@ -91,7 +93,9 @@ class JanelaPrincipal(QMainWindow):
         self.adicionar_botao_menu(layout_submenu, "👤  Autores", 3)
         self.adicionar_botao_menu(layout_submenu, "📝  Editoras", 4)
         self.adicionar_botao_menu(layout_submenu, "👥  Leitores", 5)
-        self.adicionar_botao_menu(layout_submenu, "📦  Exemplares", 6)
+        self.adicionar_botao_menu(layout_submenu, "🏷️  Gêneros", 6)
+        self.adicionar_botao_menu(layout_submenu, "📋  Tipos", 7)
+        self.adicionar_botao_menu(layout_submenu, "📦  Exemplares", 8)
 
         layout_menu.addWidget(self.submenu_cadastros)
 
@@ -100,8 +104,8 @@ class JanelaPrincipal(QMainWindow):
         self.btn_cadastros.clicked.connect(self.alternar_submenu_cadastros)
 
         # Demais opções
-        self.adicionar_botao_menu(layout_menu, "📊  RELATÓRIOS", 7)
-        self.adicionar_botao_menu(layout_menu, "⚒️  SISTEMA", 8)
+        self.adicionar_botao_menu(layout_menu, "📊  RELATÓRIOS", 9)
+        self.adicionar_botao_menu(layout_menu, "⚒️  SISTEMA", 10)
 
         layout_menu.addStretch()
 
@@ -141,6 +145,12 @@ class JanelaPrincipal(QMainWindow):
         # Leitores
         self.leitores_view = LeitoresView()
 
+        # Gêneros
+        self.generos_view = GenerosView()
+
+        # Tipos
+        self.tipos_view = TiposView()
+
         # Relatórios
         self.relatorios_view = JanelaRelatorios()
 
@@ -154,6 +164,8 @@ class JanelaPrincipal(QMainWindow):
         self.paginas.addWidget(self.autores_view)
         self.paginas.addWidget(self.editoras_view)
         self.paginas.addWidget(self.leitores_view)
+        self.paginas.addWidget(self.generos_view)
+        self.paginas.addWidget(self.tipos_view)
         self.paginas.addWidget(self.exemplares_view)
         self.paginas.addWidget(self.relatorios_view)
         self.paginas.addWidget(self.sistema_view)
@@ -224,7 +236,13 @@ class JanelaPrincipal(QMainWindow):
         elif indice == 5:  # Leitores
             self.leitores_view.carregar_leitores()
 
-        elif indice == 6:  # Exemplares
+        elif indice == 6:
+            self.generos_view.carregar_generos()
+
+        elif indice == 7:
+            self.tipos_view.carregar_tipos()
+
+        elif indice == 8:  # Exemplares
 
             self.exemplares_view.livro = None
 
@@ -233,7 +251,7 @@ class JanelaPrincipal(QMainWindow):
             self.exemplares_view.carregar_exemplares()
 
         # Manter o submenu aberto quando uma tela de cadastro estiver ativa
-        if indice in (2, 3, 4, 5, 6):
+        if indice in (2, 3, 4, 5, 6, 7, 8):
 
             self.submenu_cadastros.setVisible(True)
             self.btn_cadastros.setText("📑  CADASTROS  ▼")

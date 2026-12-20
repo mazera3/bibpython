@@ -1,4 +1,3 @@
-# views/formulario_livro.py
 from PySide6.QtWidgets import (
     QFormLayout,
     QLineEdit,
@@ -12,6 +11,8 @@ from models.livro import Livro
 
 from repositories.autor_repository import AutorRepository
 from repositories.editora_repository import EditoraRepository
+from repositories.genero_repository import GeneroRepository
+from repositories.tipo_repository import TipoRepository
 
 from utils.dialogo_overlay import DialogoOverlay
 
@@ -26,12 +27,12 @@ class FormularioLivro(DialogoOverlay):
 
         self.autor_repository = AutorRepository()
         self.editora_repository = EditoraRepository()
+        self.genero_repository = GeneroRepository()
+        self.tipo_repository = TipoRepository()
 
         self.setWindowTitle("Editar Livro" if livro else "Cadastro de Livro")
+        self.setDialogWidth(560)
 
-        self.setDialogWidth(520)
-
-        # Layout principal do formulário
         layout = self.conteudo_layout
 
         formulario = QFormLayout()
@@ -42,6 +43,8 @@ class FormularioLivro(DialogoOverlay):
 
         self.combo_autor = QComboBox()
         self.combo_editora = QComboBox()
+        self.combo_genero = QComboBox()
+        self.combo_tipo = QComboBox()
 
         self.campo_isbn = QLineEdit()
         self.campo_ano = QLineEdit()
@@ -62,13 +65,25 @@ class FormularioLivro(DialogoOverlay):
         for editora in self.editora_repository.listar():
             self.combo_editora.addItem(editora.nome, editora.id)
 
+        # Carregar gêneros
+        self.combo_genero.addItem("Nenhum gênero", None)
+
+        for genero in self.genero_repository.listar():
+            self.combo_genero.addItem(genero.nome, genero.id)
+
+        # Carregar tipos
+        self.combo_tipo.addItem("Nenhum tipo", None)
+
+        for tipo in self.tipo_repository.listar():
+            self.combo_tipo.addItem(tipo.nome, tipo.id)
+
         # Campos do formulário
         formulario.addRow("Título:", self.campo_titulo)
-
         formulario.addRow("Código (estante/prateleira):", self.campo_codigo)
-
         formulario.addRow("Autor:", self.combo_autor)
         formulario.addRow("Editora:", self.combo_editora)
+        formulario.addRow("Gênero:", self.combo_genero)
+        formulario.addRow("Tipo:", self.combo_tipo)
         formulario.addRow("ISBN:", self.campo_isbn)
         formulario.addRow("Ano:", self.campo_ano)
         formulario.addRow("Sinopse:", self.campo_sinopse)
@@ -82,7 +97,6 @@ class FormularioLivro(DialogoOverlay):
             self.campo_codigo.setText(livro.codigo or "")
             self.campo_isbn.setText(livro.isbn or "")
             self.campo_ano.setText(livro.ano or "")
-
             self.campo_sinopse.setPlainText(livro.sinopse or "")
 
             indice_autor = self.combo_autor.findData(livro.id_autor)
@@ -94,6 +108,16 @@ class FormularioLivro(DialogoOverlay):
 
             if indice_editora >= 0:
                 self.combo_editora.setCurrentIndex(indice_editora)
+
+            indice_genero = self.combo_genero.findData(livro.id_genero)
+
+            if indice_genero >= 0:
+                self.combo_genero.setCurrentIndex(indice_genero)
+
+            indice_tipo = self.combo_tipo.findData(livro.id_tipo)
+
+            if indice_tipo >= 0:
+                self.combo_tipo.setCurrentIndex(indice_tipo)
 
         # Botões
         botoes = QDialogButtonBox(
@@ -123,7 +147,6 @@ class FormularioLivro(DialogoOverlay):
         dialogo.conteudo_layout.addWidget(mensagem)
 
         botoes = QDialogButtonBox(QDialogButtonBox.StandardButton.Ok)
-
         botoes.accepted.connect(dialogo.accept)
 
         dialogo.conteudo_layout.addWidget(botoes)
@@ -137,31 +160,28 @@ class FormularioLivro(DialogoOverlay):
     def salvar(self):
 
         titulo = self.campo_titulo.text().strip()
-
         codigo = self.campo_codigo.text().strip().upper()
 
         id_autor = self.combo_autor.currentData()
-
         id_editora = self.combo_editora.currentData()
+        id_genero = self.combo_genero.currentData()
+        id_tipo = self.combo_tipo.currentData()
 
         if not titulo:
 
             self.mostrar_aviso("Informe o título do livro.")
-
             self.campo_titulo.setFocus()
             return
 
         if not codigo:
 
             self.mostrar_aviso("Informe o código da estante/prateleira.")
-
             self.campo_codigo.setFocus()
             return
 
         if id_autor is None:
 
             self.mostrar_aviso("Selecione o autor do livro.")
-
             self.combo_autor.setFocus()
             return
 
@@ -178,6 +198,8 @@ class FormularioLivro(DialogoOverlay):
             titulo=titulo,
             id_autor=id_autor,
             id_editora=id_editora,
+            id_genero=id_genero,
+            id_tipo=id_tipo,
             isbn=self.campo_isbn.text().strip(),
             ano=self.campo_ano.text().strip(),
             codigo=codigo,
