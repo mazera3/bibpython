@@ -49,6 +49,26 @@ class EmprestimoRepository:
             if not leitor:
                 raise ValueError("Leitor não encontrado.")
 
+            #
+            dados_historico = conn.execute(
+                """
+                SELECT
+                    l.titulo,
+                    ex.tombo,
+                    r.nome
+                FROM livros l
+                INNER JOIN exemplares ex ON ex.livro_id = l.id
+                INNER JOIN leitores r ON r.id = ?
+                WHERE l.id = ?
+                AND ex.id = ?
+                """,
+                (
+                    emprestimo.leitor_id,
+                    emprestimo.livro_id,
+                    emprestimo.exemplar_id,
+                ),
+            ).fetchone()
+
             # Registrar empréstimo
             cursor = conn.execute(
                 """
@@ -81,6 +101,24 @@ class EmprestimoRepository:
                 WHERE id = ?
                 """,
                 (emprestimo.exemplar_id,),
+            )
+            # Registra o empréstimo no histórico.
+            conn.execute(
+                """
+                INSERT INTO historico_emprestimos (
+                    titulo,
+                    tombo,
+                    leitor,
+                    data_emprestimo
+                )
+                VALUES (?, ?, ?, ?)
+                """,
+                (
+                    dados_historico[0],
+                    dados_historico[1],
+                    dados_historico[2],
+                    emprestimo.data_emprestimo,
+                ),
             )
 
         return emprestimo
@@ -309,3 +347,33 @@ class EmprestimoRepository:
             """)
 
             return cursor.fetchone()[0]
+
+    # --------------------------------------------------
+    # EXCLUIR EMPRÉSTIMOS DEVOLVIDOS
+    # --------------------------------------------------
+
+    def excluir_devolvidos(self):
+
+        with self.db.conectar() as conn:
+
+            cursor = conn.execute("""
+                DELETE FROM emprestimos
+                WHERE data_devolucao IS NOT NULL
+            """)
+
+            return cursor.rowcount
+
+    # Listar Historico
+    def listar_historico(self):
+        with self.db.conectar() as conn:
+            registros = conn.execute("""
+                SELECT
+                    titulo,
+                    tombo,
+                    leitor,
+                    data_emprestimo
+                FROM historico_emprestimos
+                ORDER BY data_emprestimo DESC, id DESC
+            """).fetchall()
+
+        return registros

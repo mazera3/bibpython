@@ -34,7 +34,7 @@ class ImportacaoView(QWidget):
             "leitores": None,
             "livros": None,
         }
-
+        self.etiquetas = {}
         self.criar_interface()
 
     def criar_interface(self):
@@ -135,6 +135,9 @@ class ImportacaoView(QWidget):
             elif item.layout():
                 self.limpar_layout(item.layout())
 
+        # Descarta referências às etiquetas antigas
+        self.etiquetas.clear()
+
         formato = self.combo_formato.currentIndex()
 
         if formato == 0:
@@ -176,7 +179,7 @@ class ImportacaoView(QWidget):
         self.layout_arquivos.addWidget(botao, 0, Qt.AlignmentFlag.AlignLeft)
         self.layout_arquivos.addWidget(etiqueta)
 
-        self.arquivos[formato + "_label"] = etiqueta
+        self.etiquetas[formato] = etiqueta
 
     def escolher_planilha(self, formato, etiqueta):
 
@@ -208,11 +211,13 @@ class ImportacaoView(QWidget):
         entidades = [
             ("autores", "1. AUTORES"),
             ("editoras", "2. EDITORAS"),
-            ("generos", "3. GÈNEROS"),
+            ("generos", "3. GÊNEROS"),
             ("tipos", "4. TIPOS"),
             ("leitores", "5. LEITORES"),
             ("livros", "6. LIVROS"),
         ]
+
+        self.etiquetas.clear()
 
         for chave, nome in entidades:
 
@@ -231,7 +236,7 @@ class ImportacaoView(QWidget):
 
             self.layout_arquivos.addLayout(linha)
 
-            self.arquivos[chave + "_label"] = etiqueta
+            self.etiquetas[chave] = etiqueta
 
     def escolher_csv(self, entidade, etiqueta):
 
@@ -264,8 +269,15 @@ class ImportacaoView(QWidget):
 
         else:
             habilitado = any(
-                self.arquivos[entidade]
-                for entidade in ("livros", "autores", "editoras", "leitores")
+                self.arquivos.get(entidade)
+                for entidade in (
+                    "autores",
+                    "editoras",
+                    "generos",
+                    "tipos",
+                    "leitores",
+                    "livros",
+                )
             )
 
         self.btn_importar.setEnabled(habilitado)
@@ -479,3 +491,26 @@ class ImportacaoView(QWidget):
         dialogo.conteudo_layout.addWidget(botoes)
 
         dialogo.exec()
+
+        self.limpar_selecao()
+
+    # --------------------------------------------------
+    # Limpar a tela
+    # --------------------------------------------------
+
+    def limpar_selecao(self):
+
+        # Limpa os caminhos
+        for chave in self.arquivos:
+            self.arquivos[chave] = None
+
+        # Se CSV estiver selecionado, reconstrói a interface
+        if self.combo_formato.currentIndex() == 2:
+
+            self.alterar_formato()
+
+        else:
+
+            self.alterar_formato()
+
+        self.atualizar_botao()

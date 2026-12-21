@@ -13,6 +13,7 @@ from PySide6.QtWidgets import (
     QHeaderView,
     QDialogButtonBox,
     QComboBox,
+    QLineEdit,
 )
 
 from repositories.emprestimo_repository import EmprestimoRepository
@@ -61,6 +62,11 @@ class EmprestimosView(QWidget):
         self.btn_devolucao = QPushButton("Registrar Devolução")
         self.btn_devolucao.clicked.connect(self.registrar_devolucao)
 
+        # Excluir devolvidos
+        btn_excluir_devolvidos = QPushButton("Excluir Devolvidos")
+        btn_excluir_devolvidos.setObjectName("btnExcluir")
+        btn_excluir_devolvidos.clicked.connect(self.excluir_devolvidos)
+
         # Filtro
         self.combo_filtro = QComboBox()
 
@@ -73,18 +79,33 @@ class EmprestimosView(QWidget):
             ]
         )
 
+        # Pesquisa
+        self.campo_pesquisa = QLineEdit()
+
+        self.campo_pesquisa.setObjectName("campoPesquisa")
+
+        self.campo_pesquisa.setPlaceholderText(
+            "Pesquisar por livro, tombo ou leitor..."
+        )
+
+        self.campo_pesquisa.setClearButtonEnabled(True)
+
+        self.campo_pesquisa.textChanged.connect(self.aplicar_filtro)
+
         self.combo_filtro.currentIndexChanged.connect(self.aplicar_filtro)
 
         # Atualizar
         btn_atualizar = QPushButton("Atualizar")
-        btn_atualizar.clicked.connect(self.carregar_emprestimos)
+        btn_atualizar.clicked.connect(self.restaurar_tela)
 
         barra_ferramentas.addWidget(btn_novo)
         barra_ferramentas.addWidget(self.btn_devolucao)
+        barra_ferramentas.addWidget(self.campo_pesquisa, 1)
         barra_ferramentas.addStretch()
         barra_ferramentas.addWidget(QLabel("Situação:"))
         barra_ferramentas.addWidget(self.combo_filtro)
         barra_ferramentas.addWidget(btn_atualizar)
+        barra_ferramentas.addWidget(btn_excluir_devolvidos)
 
         layout.addLayout(barra_ferramentas)
 
@@ -141,32 +162,59 @@ class EmprestimosView(QWidget):
         self.aplicar_filtro()
 
     # --------------------------------------------------
-    # FILTROS
+    # FILTROS E PESQUISA
     # --------------------------------------------------
 
     def aplicar_filtro(self):
 
         filtro = self.combo_filtro.currentText()
 
-        if filtro == "Ativos":
+        pesquisa = self.campo_pesquisa.text().strip().casefold()
 
-            emprestimos = [
-                item for item in self.emprestimos if item.ativo and not item.atrasado
-            ]
+        emprestimos_filtrados = []
 
-        elif filtro == "Atrasados":
+        for item in self.emprestimos:
 
-            emprestimos = [item for item in self.emprestimos if item.atrasado]
+            # ------------------------------------------
+            # FILTRO POR SITUAÇÃO
+            # ------------------------------------------
 
-        elif filtro == "Devolvidos":
+            if filtro == "Ativos":
 
-            emprestimos = [item for item in self.emprestimos if not item.ativo]
+                if not item.ativo or item.atrasado:
+                    continue
 
-        else:
+            elif filtro == "Atrasados":
 
-            emprestimos = self.emprestimos
+                if not item.atrasado:
+                    continue
 
-        self.exibir_emprestimos(emprestimos)
+            elif filtro == "Devolvidos":
+
+                if item.ativo:
+                    continue
+
+            # ------------------------------------------
+            # PESQUISA
+            # ------------------------------------------
+
+            if pesquisa:
+
+                campos = [
+                    str(item.livro_titulo or ""),
+                    str(item.tombo or ""),
+                    str(item.leitor_nome or ""),
+                    str(item.livro_autor or ""),
+                ]
+
+                encontrado = any(pesquisa in campo.casefold() for campo in campos)
+
+                if not encontrado:
+                    continue
+
+            emprestimos_filtrados.append(item)
+
+        self.exibir_emprestimos(emprestimos_filtrados)
 
     # --------------------------------------------------
     # EXIBIR EMPRÉSTIMOS
@@ -276,10 +324,6 @@ class EmprestimosView(QWidget):
     # REGISTRAR DEVOLUÇÃO
     # --------------------------------------------------
 
-    # --------------------------------------------------
-    # REGISTRAR DEVOLUÇÃO
-    # --------------------------------------------------
-
     def registrar_devolucao(self):
 
         linha = self.tabela.currentRow()
@@ -356,6 +400,78 @@ class EmprestimosView(QWidget):
             else:
 
                 self.mostrar_aviso("Não foi possível registrar a devolução.")
+
+    #
+    # --------------------------------------------------
+    # EXCLUIR EMPRÉSTIMOS DEVOLVIDOS
+    # --------------------------------------------------
+
+    def excluir_devolvidos(self):
+
+        devolvidos = [item for item in self.emprestimos if not item.ativo]
+
+        if not devolvidos:
+
+            self.mostrar_aviso("Não existem empréstimos devolvidos para excluir.")
+
+            return
+
+        dialogo = DialogoOverlay(self)
+
+        dialogo.setWindowTitle("Excluir empréstimos devolvidos")
+        dialogo.setDialogWidth(400)
+
+        mensagem = QLabel(
+            f"Existem {len(devolvidos)} empréstimos devolvidos.\n\n"
+            "Deseja realmente excluir esses registros do histórico?"
+        )
+
+        mensagem.setWordWrap(True)
+        mensagem.setAlignment(Qt.AlignmentFlag.AlignCenter)
+
+        dialogo.conteudo_layout.addWidget(mensagem)
+
+        botoes = QDialogButtonBox(
+            QDialogButtonBox.StandardButton.Yes | QDialogButtonBox.StandardButton.No
+        )
+
+        botoes.button(QDialogButtonBox.StandardButton.Yes).clicked.connect(
+            dialogo.accept
+        )
+
+        botoes.button(QDialogButtonBox.StandardButton.No).clicked.connect(
+            dialogo.reject
+        )
+
+        dialogo.conteudo_layout.addWidget(botoes)
+
+        if dialogo.exec() != DialogoOverlay.Accepted:
+            return
+
+        quantidade = self.repository.excluir_devolvidos()
+
+        self.restaurar_tela()
+
+        self.mostrar_sucesso(f"{quantidade} empréstimos devolvidos foram excluídos.")
+
+    # --------------------------------------------------
+    # RESTAURAR TELA
+    # --------------------------------------------------
+
+    def restaurar_tela(self):
+
+        # Limpar pesquisa
+        self.campo_pesquisa.clear()
+
+        # Restaurar filtro
+        self.combo_filtro.setCurrentIndex(0)
+
+        # Limpar seleção da tabela
+        self.tabela.clearSelection()
+        self.tabela.setCurrentCell(-1, -1)
+
+        # Recarregar empréstimos
+        self.carregar_emprestimos()
 
     # --------------------------------------------------
     # MENSAGENS

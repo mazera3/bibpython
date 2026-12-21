@@ -508,3 +508,110 @@ class RelatorioPDF:
         conteudo.append(tabela_leitores)
 
         documento.build(conteudo)
+
+    # PDF de Histórico de Empréstimos
+    @staticmethod
+    def gerar_historico_emprestimos(caminho, historico):
+
+        documento = SimpleDocTemplate(
+            caminho,
+            pagesize=landscape(A4),
+            rightMargin=15 * mm,
+            leftMargin=15 * mm,
+            topMargin=15 * mm,
+            bottomMargin=15 * mm,
+        )
+
+        estilos = getSampleStyleSheet()
+
+        estilo_titulo = ParagraphStyle(
+            "TituloHistorico",
+            parent=estilos["Title"],
+            fontSize=20,
+            alignment=TA_CENTER,
+            textColor=colors.HexColor("#1E3A8A"),
+            spaceAfter=8,
+        )
+
+        estilo_subtitulo = ParagraphStyle(
+            "SubtituloHistorico",
+            parent=estilos["Normal"],
+            fontSize=9,
+            alignment=TA_CENTER,
+            textColor=colors.HexColor("#64748B"),
+        )
+
+        estilo_celula = ParagraphStyle(
+            "CelulaHistorico",
+            parent=estilos["Normal"],
+            fontSize=8,
+            leading=10,
+        )
+
+        conteudo = []
+
+        conteudo.append(Paragraph("HISTÓRICO DE EMPRÉSTIMOS", estilo_titulo))
+
+        data_emissao = datetime.now().strftime("%d/%m/%Y às %H:%M")
+
+        conteudo.append(Paragraph(f"Emitido em: {data_emissao}", estilo_subtitulo))
+
+        conteudo.append(Spacer(1, 15 * mm))
+
+        dados = [["Título", "Tombo", "Leitor", "Data do empréstimo"]]
+
+        for registro in historico:
+
+            titulo, tombo, leitor, data = registro
+
+            try:
+                data = datetime.strptime(data, "%Y-%m-%d").strftime("%d/%m/%Y")
+            except (ValueError, TypeError):
+                pass
+
+            dados.append(
+                [
+                    Paragraph(escape(str(titulo)), estilo_celula),
+                    escape(str(tombo or "-")),
+                    Paragraph(escape(str(leitor)), estilo_celula),
+                    str(data),
+                ]
+            )
+
+        if not historico:
+            dados.append(["Nenhum empréstimo registrado", "-", "-", "-"])
+
+        tabela = Table(
+            dados,
+            colWidths=[
+                75 * mm,
+                30 * mm,
+                90 * mm,
+                40 * mm,
+            ],
+            repeatRows=1,
+        )
+
+        tabela.setStyle(
+            TableStyle(
+                [
+                    ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#1E3A8A")),
+                    ("TEXTCOLOR", (0, 0), (-1, 0), colors.white),
+                    ("FONTNAME", (0, 0), (-1, 0), "Helvetica-Bold"),
+                    ("FONTSIZE", (0, 0), (-1, -1), 8),
+                    ("GRID", (0, 0), (-1, -1), 0.5, colors.HexColor("#CBD5E1")),
+                    (
+                        "ROWBACKGROUNDS",
+                        (0, 1),
+                        (-1, -1),
+                        [colors.white, colors.HexColor("#F1F5F9")],
+                    ),
+                    ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
+                    ("PADDING", (0, 0), (-1, -1), 7),
+                ]
+            )
+        )
+
+        conteudo.append(tabela)
+
+        documento.build(conteudo)

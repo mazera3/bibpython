@@ -66,6 +66,13 @@ class JanelaRelatorios(QWidget):
         self.btn_leitores.clicked.connect(self.exportar_leitores_pdf)
         linha_botoes.addWidget(self.btn_leitores)
 
+        # Histórico de empréstimos
+        self.btn_historico = QPushButton("📜 Histórico de Empréstimos")
+        self.btn_historico.setFixedWidth(220)
+        self.btn_historico.setFixedHeight(38)
+        self.btn_historico.clicked.connect(self.exportar_historico_pdf)
+        linha_botoes.addWidget(self.btn_historico)
+
         linha_botoes.addStretch()
 
         layout.addLayout(linha_botoes)
@@ -250,3 +257,38 @@ class JanelaRelatorios(QWidget):
 
         overlay.show()
         overlay.raise_()
+
+    # Exportar histórico de empréstimos
+    def exportar_historico_pdf(self):
+
+        caminho, _ = QFileDialog.getSaveFileName(
+            self,
+            "Salvar histórico de empréstimos",
+            "historico_emprestimos.pdf",
+            "Arquivos PDF (*.pdf)",
+        )
+
+        if not caminho:
+            return
+
+        if not caminho.lower().endswith(".pdf"):
+            caminho += ".pdf"
+
+        try:
+            emprestimos_repo = EmprestimoRepository()
+
+            historico = emprestimos_repo.listar_historico()
+
+            RelatorioPDF.gerar_historico_emprestimos(
+                caminho,
+                historico,
+            )
+
+            self.mostrar_sucesso("Histórico de empréstimos gerado com sucesso!")
+
+        except Exception as erro:
+            QMessageBox.warning(
+                self,
+                "Erro na exportação",
+                f"Não foi possível gerar o histórico:\n{erro}",
+            )

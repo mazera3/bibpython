@@ -48,11 +48,11 @@ class FormularioEmprestimo(DialogoOverlay):
 
         formulario.addRow("Tombo:", self.campo_tombo)
 
-        # AUTOCOMPLETAR TOMBO
+        # AUTOCOMPLETAR SOMENTE EXEMPLARES DISPONÍVEIS
         tombos = [
             exemplar["tombo"]
             for exemplar in self.exemplares_repository.listar()
-            if exemplar["tombo"]
+            if exemplar["tombo"] and exemplar["status"] == "Disponível"
         ]
 
         self.completer_tombo = QCompleter(tombos, self)

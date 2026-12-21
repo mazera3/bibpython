@@ -327,7 +327,7 @@ git add .
 git commit -m "novos modulos exemplares e refatoração"
 git push -u origin main
 ```
-# para gerar um instalador no linux
+# Gerar um instalador no linux
 ```sh
 mkdir -p pacote-biblioteca/DEBIAN
 mkdir -p pacote-biblioteca/opt/biblioteca
@@ -353,7 +353,7 @@ cp icon-256.png pacote-biblioteca/usr/share/icons/hicolor/256x256/apps/
 mv pacote-biblioteca/usr/share/icons/hicolor/256x256/apps/icon-256.png  pacote-biblioteca/usr/share/icons/hicolor/256x256/apps/biblioteca.png
 
 # gerar arquivo .deb
-dpkg-deb --build pacote-biblioteca biblioteca_1.0.4_amd64.deb
+dpkg-deb --build pacote-biblioteca biblioteca_1.0.5_amd64.deb
 
 convert biblioteca.png -resize 256x256 biblioteca.ico
 
@@ -388,4 +388,8 @@ git push -u origin main
 
 git add .
 git commit -m "generos e tipos - importação"
+git push -u origin main
+
+git add .
+git commit -m "historico de emprestimos"
 git push -u origin main
