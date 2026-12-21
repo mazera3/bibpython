@@ -393,3 +393,7 @@ git push -u origin main
 git add .
 git commit -m "historico de emprestimos"
 git push -u origin main
+
+git add .
+git commit -m "autenticação - parte 1"
+git push -u origin main

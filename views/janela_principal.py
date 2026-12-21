@@ -12,6 +12,7 @@ from PySide6.QtWidgets import (
     QStackedWidget,
     QButtonGroup,
     QToolButton,
+    QMessageBox,
 )
 
 from views.livros_view import LivrosView
@@ -25,6 +26,7 @@ from views.editoras_view import EditorasView
 from views.exemplares_view import ExemplaresView
 from views.generos_view import GenerosView
 from views.tipos_view import TiposView
+from utils.dialogo_overlay import DialogoOverlay
 
 
 class JanelaPrincipal(QMainWindow):
@@ -107,8 +109,19 @@ class JanelaPrincipal(QMainWindow):
         self.adicionar_botao_menu(layout_menu, "📊  RELATÓRIOS", 9)
         self.adicionar_botao_menu(layout_menu, "⚒️  SISTEMA", 10)
 
+        # Botão Sair
+        self.btn_sair = QPushButton("🚪  SAIR")
+        self.btn_sair.setObjectName("btnMenu")
+        self.btn_sair.setMinimumHeight(40)
+        self.btn_sair.setVisible(True)
+
+        self.btn_sair.clicked.connect(self.confirmar_saida)
+
+        layout_menu.addWidget(self.btn_sair)
+
         layout_menu.addStretch()
 
+        # **************
         layout_principal.addWidget(menu)
 
         # --------------------------------------------------
@@ -289,3 +302,37 @@ class JanelaPrincipal(QMainWindow):
 
         # Mantém Livros selecionado no menu lateral
         self.botoes_menu[2].setChecked(True)
+
+    # --------------------------------------------------
+    # ENCERRAMENTO DO SISTEMA
+    # --------------------------------------------------
+
+    def confirmar_saida(self):
+
+        dialogo = DialogoOverlay(self)
+        dialogo.setWindowTitle("Encerrar Sistema")
+        dialogo.setDialogWidth(380)
+
+        mensagem = QLabel("Deseja realmente sair da Biblioteca?")
+        mensagem.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        mensagem.setWordWrap(True)
+
+        dialogo.conteudo_layout.addWidget(mensagem)
+
+        botoes = QHBoxLayout()
+
+        btn_cancelar = QPushButton("Cancelar")
+        btn_cancelar.setObjectName("btnCancelar")
+        btn_cancelar.clicked.connect(dialogo.reject)
+
+        btn_sair = QPushButton("Sair")
+        btn_sair.setObjectName("btnExcluir")
+        btn_sair.clicked.connect(dialogo.accept)
+
+        botoes.addWidget(btn_cancelar)
+        botoes.addWidget(btn_sair)
+
+        dialogo.conteudo_layout.addLayout(botoes)
+
+        if dialogo.exec() == DialogoOverlay.Accepted:
+            self.close()

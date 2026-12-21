@@ -31,9 +31,9 @@ class DialogoOverlay(QWidget):
             }
 
             QFrame#cartaoDialogo {
-                background-color: white;
-                border: 1px solid #d1d5db;
-                border-radius: 10px;
+            background-color: #F3F4F6;
+            border: 1px solid #d1d5db;
+            border-radius: 10px;
             }
 
             QLabel#tituloDialogo {
@@ -101,13 +101,16 @@ class DialogoOverlay(QWidget):
         self._loop = QEventLoop()
         self._loop.exec()
 
-        QApplication.instance().removeEventFilter(self)
+        self.remover_filtros()
 
         return self._resultado
 
     def accept(self):
 
         self._resultado = self.Accepted
+
+        self.remover_filtros()
+
         self.close()
 
         if self._loop and self._loop.isRunning():
@@ -116,6 +119,9 @@ class DialogoOverlay(QWidget):
     def reject(self):
 
         self._resultado = self.Rejected
+
+        self.remover_filtros()
+
         self.close()
 
         if self._loop and self._loop.isRunning():
@@ -161,3 +167,22 @@ class DialogoOverlay(QWidget):
             self.setGeometry(self.parentWidget().rect())
 
         return super().eventFilter(watched, event)
+
+    def remover_filtros(self):
+
+        app = QApplication.instance()
+
+        if app:
+            app.removeEventFilter(self)
+
+        if self.parentWidget():
+            self.parentWidget().removeEventFilter(self)
+
+    def closeEvent(self, event):
+
+        self.remover_filtros()
+
+        if self._loop and self._loop.isRunning():
+            self._loop.quit()
+
+        super().closeEvent(event)

@@ -64,3 +64,19 @@ class ConfiguracaoRepository:
             raise ValueError("O prazo deve ser maior que zero.")
 
         self.atualizar("prazo_emprestimo", prazo)
+
+        # ATUALIZAR VÁRIAS CONFIGURAÇÕES
+
+    def atualizar_varias(self, configuracoes):
+
+        with self.banco.conectar() as conn:
+
+            conn.executemany(
+                """
+                INSERT INTO configuracoes (chave, valor)
+                VALUES (?, ?)
+                ON CONFLICT(chave)
+                DO UPDATE SET valor = excluded.valor
+                """,
+                [(chave, str(valor)) for chave, valor in configuracoes.items()],
+            )
