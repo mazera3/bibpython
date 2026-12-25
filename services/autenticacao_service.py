@@ -81,3 +81,34 @@ class AutenticacaoService:
             hash_calculado.hex(),
             hash_armazenado,
         )
+
+    # ALTERAR PIN
+    def alterar_pin(self, pin_atual, novo_pin, confirmacao):
+
+        if not self.pin_configurado():
+            raise ValueError("Não existe um PIN cadastrado.")
+
+        # Verificar PIN atual
+        if not self.verificar_pin(pin_atual):
+            raise ValueError("O PIN atual está incorreto.")
+
+        # Validar novo PIN
+        self.validar_formato(novo_pin)
+
+        if novo_pin != confirmacao:
+            raise ValueError("A confirmação do novo PIN não confere.")
+
+        if novo_pin == pin_atual:
+            raise ValueError("O novo PIN deve ser diferente do atual.")
+
+        # Gerar novo salt e hash
+        salt = secrets.token_bytes(16)
+        hash_pin = self.gerar_hash(novo_pin, salt)
+
+        # Gravar no banco
+        self.configuracoes.atualizar_varias(
+            {
+                "pin_salt": salt.hex(),
+                "pin_hash": hash_pin.hex(),
+            }
+        )

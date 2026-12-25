@@ -20,6 +20,7 @@ from services.backup_service import BackupService
 from views.importacao_view import ImportacaoView
 from repositories.configuracao_repository import ConfiguracaoRepository
 from utils.dialogo_overlay import DialogoOverlay
+from views.formulario_alterar_pin import FormularioAlterarPin
 
 
 class SistemaView(QWidget):
@@ -35,7 +36,7 @@ class SistemaView(QWidget):
         layout.setAlignment(Qt.AlignmentFlag.AlignTop)
         layout.setSpacing(20)
 
-        titulo = QLabel("Sistema")
+        titulo = QLabel("⚒️ Sistema")
         titulo.setStyleSheet("""
             font-size: 24px;
             font-weight: bold;
@@ -48,6 +49,40 @@ class SistemaView(QWidget):
             "Gerenciamento de segurança e manutenção dos dados da biblioteca."
         )
         layout.addWidget(descricao)
+
+        # --------------------------------------------------
+        # CONFIGURAÇÕES DE SEGURANÇA
+        # --------------------------------------------------
+
+        grupo_seguranca = QGroupBox("🔐 Segurança")
+        grupo_seguranca.setStyleSheet("""
+                    QGroupBox {
+                        margin-top: 12px;
+                        padding-top: 12px;
+                        font-weight: bold;
+                    }
+        
+                    QGroupBox::title {
+                        subcontrol-origin: margin;
+                        subcontrol-position: top left;
+                        left: 12px;
+                        padding: 0 6px;
+                    }
+                """)
+
+        layout_seguranca = QHBoxLayout(grupo_seguranca)
+
+        label_pin = QLabel("PIN de acesso à biblioteca:")
+
+        self.btn_alterar_pin = QPushButton("🔑 Alterar PIN")
+        self.btn_alterar_pin.setFixedWidth(150)
+        self.btn_alterar_pin.clicked.connect(self.abrir_formulario_alterar_pin)
+
+        layout_seguranca.addWidget(label_pin)
+        layout_seguranca.addWidget(self.btn_alterar_pin)
+        layout_seguranca.addStretch()
+
+        layout.addWidget(grupo_seguranca)
 
         # --------------------------------------------------
         # CONFIGURAÇÕES DE EMPRÉSTIMOS
@@ -127,6 +162,18 @@ class SistemaView(QWidget):
 
         layout.addLayout(linha_botoes)
         layout.addStretch()
+
+    # --------------------------------------------------
+    # ALTERAR PIN DE ACESSO
+    # --------------------------------------------------
+
+    def abrir_formulario_alterar_pin(self):
+
+        dialogo = FormularioAlterarPin(self)
+
+        if dialogo.exec() == DialogoOverlay.Accepted:
+
+            self.mostrar_sucesso("PIN de acesso atualizado com sucesso!")
 
     # SALVAR CONFIGURAÇÕES
     def salvar_configuracoes(self):
