@@ -282,3 +282,67 @@ class ExemplarRepository:
                 }
                 for r in registros
             ]
+
+    # Buscar exemplares por intervalo
+    def buscar_por_intervalo(self, inicial, final):
+
+        import re
+
+        inicial = str(inicial).strip().upper()
+        final = str(final).strip().upper()
+
+        padrao = r"^(.+?)(\d{3})$"
+
+        resultado_inicial = re.fullmatch(padrao, inicial)
+        resultado_final = re.fullmatch(padrao, final)
+
+        if not resultado_inicial or not resultado_final:
+            raise ValueError("Os tombos devem seguir o formato código + três dígitos.")
+
+        codigo_inicial = resultado_inicial.group(1)
+        codigo_final = resultado_final.group(1)
+
+        if codigo_inicial != codigo_final:
+            raise ValueError("O intervalo deve pertencer ao mesmo código de livro.")
+
+        if inicial > final:
+            raise ValueError("O tombo inicial não pode ser maior que o tombo final.")
+
+        with self.banco.conectar() as conn:
+
+            registros = conn.execute(
+                """
+                SELECT
+                    e.id,
+                    e.livro_id,
+                    e.tombo,
+                    e.status,
+                    l.titulo AS livro_titulo,
+                    a.nome AS autor_nome
+
+                FROM exemplares e
+
+                INNER JOIN livros l
+                    ON l.id = e.livro_id
+
+                INNER JOIN autores a
+                    ON a.id = l.id_autor
+
+                WHERE e.tombo BETWEEN ? AND ?
+
+                ORDER BY e.tombo
+            """,
+                (inicial, final),
+            ).fetchall()
+
+            return [
+                {
+                    "id": r[0],
+                    "livro_id": r[1],
+                    "tombo": r[2],
+                    "status": r[3],
+                    "livro_titulo": r[4],
+                    "autor_nome": r[5],
+                }
+                for r in registros
+            ]

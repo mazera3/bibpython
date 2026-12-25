@@ -17,6 +17,7 @@ from repositories.autor_repository import AutorRepository
 from repositories.editora_repository import EditoraRepository
 from repositories.leitor_repository import LeitorRepository
 from repositories.emprestimo_repository import EmprestimoRepository
+from views.etiquetas_view import EtiquetasView
 
 
 class JanelaRelatorios(QWidget):
@@ -72,6 +73,14 @@ class JanelaRelatorios(QWidget):
         self.btn_historico.setFixedHeight(38)
         self.btn_historico.clicked.connect(self.exportar_historico_pdf)
         linha_botoes.addWidget(self.btn_historico)
+
+        # Etiquetas de tombos
+        self.btn_etiquetas = QPushButton("🏷️ Etiquetas de Tombos")
+        self.btn_etiquetas.setFixedWidth(190)
+        self.btn_etiquetas.setFixedHeight(38)
+        self.btn_etiquetas.clicked.connect(self.abrir_etiquetas)
+        linha_botoes.addWidget(self.btn_etiquetas)
+        # **********
 
         linha_botoes.addStretch()
 
@@ -292,3 +301,9 @@ class JanelaRelatorios(QWidget):
                 "Erro na exportação",
                 f"Não foi possível gerar o histórico:\n{erro}",
             )
+
+    # Abrir geração de etiquetas
+    def abrir_etiquetas(self):
+
+        dialogo = EtiquetasView(self)
+        dialogo.exec()

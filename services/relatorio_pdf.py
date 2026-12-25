@@ -615,3 +615,167 @@ class RelatorioPDF:
         conteudo.append(tabela)
 
         documento.build(conteudo)
+
+    # GERAR ETIQUETAS DE TOMBOS
+    @staticmethod
+    def gerar_etiquetas(caminho, exemplares):
+
+        from reportlab.pdfgen import canvas
+        from reportlab.lib.pagesizes import A4
+        from reportlab.lib.units import mm
+        from reportlab.lib import colors
+        from reportlab.graphics.barcode.code128 import Code128
+        from reportlab.platypus import Paragraph
+        from reportlab.lib.styles import ParagraphStyle
+        from xml.sax.saxutils import escape
+
+        if not exemplares:
+            raise ValueError("Nenhum exemplar encontrado para gerar etiquetas.")
+
+        largura_pagina, altura_pagina = A4
+
+        # Configuração da folha
+        margem_x = 10 * mm
+        margem_y = 10 * mm
+
+        # Espaçamento entre etiquetas
+        espacamento_x = 8 * mm
+        espacamento_y = 8 * mm
+
+        # Margem interna da moldura
+        padding_moldura_x = 1 * mm
+        padding_moldura_y = 1 * mm
+
+        # Espessura da borda
+        espessura_moldura = 0.4
+
+        # deslocamento_textos = 1 * mm: desloca os dois textos para baixo.
+        # deslocamento_textos = 2 * mm: aproxima ainda mais o conjunto do código.
+        # deslocamento_textos = 3 * mm: desloca mais para baixo.
+
+        # Título
+        deslocamento_textos = 0 * mm
+
+        colunas = 3
+        linhas = 12
+
+        etiquetas_por_pagina = colunas * linhas
+
+        largura_etiqueta = (
+            largura_pagina - (2 * margem_x) - ((colunas - 1) * espacamento_x)
+        ) / colunas
+
+        altura_etiqueta = (
+            altura_pagina - (2 * margem_y) - ((linhas - 1) * espacamento_y)
+        ) / linhas
+
+        pdf = canvas.Canvas(caminho, pagesize=A4)
+
+        estilo_titulo = ParagraphStyle(
+            "TituloEtiqueta",
+            fontName="Helvetica-Bold",
+            fontSize=7,
+            leading=8,
+            textColor=colors.black,
+            alignment=1,
+        )
+
+        estilo_detalhe = ParagraphStyle(
+            "DetalheEtiqueta",
+            fontName="Helvetica",
+            fontSize=6.5,
+            leading=7,
+            textColor=colors.black,
+            alignment=1,
+        )
+
+        for indice, exemplar in enumerate(exemplares):
+
+            # Nova página a cada 36 etiquetas
+            if indice > 0 and indice % etiquetas_por_pagina == 0:
+                pdf.showPage()
+
+            posicao = indice % etiquetas_por_pagina
+
+            coluna = posicao % colunas
+            linha = posicao // colunas
+
+            x = margem_x + coluna * (largura_etiqueta + espacamento_x)
+
+            y = (
+                altura_pagina
+                - margem_y
+                - altura_etiqueta
+                - linha * (altura_etiqueta + espacamento_y)
+            )
+
+            # Dados do exemplar
+            titulo = escape(str(exemplar["livro_titulo"]))
+            tombo = escape(str(exemplar["tombo"]))
+            autor = escape(str(exemplar["autor_nome"] or "-"))
+
+            paragrafo_titulo = Paragraph(
+                titulo,
+                estilo_titulo,
+            )
+
+            _, altura_titulo = paragrafo_titulo.wrap(
+                largura_etiqueta - 5 * mm,
+                7 * mm,
+            )
+
+            paragrafo_titulo.drawOn(
+                pdf,
+                x + 2.5 * mm,
+                y + altura_etiqueta - altura_titulo - 1 * mm - deslocamento_textos,
+            )
+
+            # Tombo e autor
+            paragrafo_detalhe = Paragraph(
+                f"{tombo} - {autor}",
+                estilo_detalhe,
+            )
+
+            _, altura_detalhe = paragrafo_detalhe.wrap(
+                largura_etiqueta - 5 * mm,
+                5 * mm,
+            )
+
+            paragrafo_detalhe.drawOn(
+                pdf,
+                x + 2.5 * mm,
+                y
+                + altura_etiqueta
+                - altura_titulo
+                - altura_detalhe
+                - 2 * mm
+                - deslocamento_textos,
+            )
+            # Código de barras Code 128
+            codigo = Code128(
+                exemplar["tombo"],
+                barHeight=7 * mm,
+                barWidth=0.40 * mm,
+                humanReadable=False,
+            )
+
+            codigo.drawOn(
+                pdf,
+                x + (largura_etiqueta - codigo.width) / 2,
+                y + 1 * mm,
+            )
+
+            # Borda da etiqueta
+            pdf.setStrokeColor(colors.black)
+            pdf.setLineWidth(espessura_moldura)
+
+            pdf.rect(
+                x + padding_moldura_x,
+                y + padding_moldura_y,
+                largura_etiqueta - (2 * padding_moldura_x),
+                altura_etiqueta - (2 * padding_moldura_y),
+                stroke=1,
+                fill=0,
+            )
+
+        pdf.save()
