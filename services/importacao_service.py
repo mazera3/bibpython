@@ -521,17 +521,28 @@ class ImportacaoService:
             "erros": [],
         }
 
-        # Garante que o autor padrão exista.
-        id_autor = self._garantir_autor_padrao()
+        # Carrega autores e cria mapa nome -> ID.
+        autores = AutorRepository().listar()
 
-        # Carrega gêneros existentes e cria um mapa nome -> ID.
+        mapa_autores = {
+            self._normalizar_valor(autor.nome): autor.id for autor in autores
+        }
+
+        # Carrega editoras e cria mapa nome -> ID.
+        editoras = EditoraRepository().listar()
+
+        mapa_editoras = {
+            self._normalizar_valor(editora.nome): editora.id for editora in editoras
+        }
+
+        # Carrega gêneros e cria mapa nome -> ID.
         generos = GeneroRepository().listar()
 
         mapa_generos = {
             self._normalizar_valor(genero.nome): genero.id for genero in generos
         }
 
-        # Carrega tipos existentes e cria um mapa nome -> ID.
+        # Carrega tipos e cria mapa nome -> ID.
         tipos = TipoRepository().listar()
 
         mapa_tipos = {self._normalizar_valor(tipo.nome): tipo.id for tipo in tipos}
@@ -544,27 +555,49 @@ class ImportacaoService:
                 if not titulo or not str(titulo).strip():
                     raise ValueError("Título do livro não informado.")
 
-                # Localiza o gênero pelo nome.
+                # Localiza autor.
+                nome_autor = registro.get("autor")
+                id_autor = None
+
+                if nome_autor and str(nome_autor).strip():
+
+                    chave_autor = self._normalizar_valor(nome_autor)
+                    id_autor = mapa_autores.get(chave_autor)
+
+                    if id_autor is None:
+                        raise ValueError(f"Autor não encontrado: {nome_autor}.")
+
+                # Localiza editora.
+                nome_editora = registro.get("editora")
+                id_editora = None
+
+                if nome_editora and str(nome_editora).strip():
+
+                    chave_editora = self._normalizar_valor(nome_editora)
+                    id_editora = mapa_editoras.get(chave_editora)
+
+                    if id_editora is None:
+                        raise ValueError(f"Editora não encontrada: {nome_editora}.")
+
+                # Localiza gênero.
                 nome_genero = registro.get("genero")
                 id_genero = None
 
                 if nome_genero and str(nome_genero).strip():
 
                     chave_genero = self._normalizar_valor(nome_genero)
-
                     id_genero = mapa_generos.get(chave_genero)
 
                     if id_genero is None:
                         raise ValueError(f"Gênero não encontrado: {nome_genero}.")
 
-                # Localiza o tipo pelo nome.
+                # Localiza tipo.
                 nome_tipo = registro.get("tipo")
                 id_tipo = None
 
                 if nome_tipo and str(nome_tipo).strip():
 
                     chave_tipo = self._normalizar_valor(nome_tipo)
-
                     id_tipo = mapa_tipos.get(chave_tipo)
 
                     if id_tipo is None:
@@ -573,7 +606,7 @@ class ImportacaoService:
                 livro = Livro(
                     titulo=self._padronizar_nome(titulo),
                     id_autor=id_autor,
-                    id_editora=None,
+                    id_editora=id_editora,
                     id_genero=id_genero,
                     id_tipo=id_tipo,
                     isbn=registro.get("isbn") or "",

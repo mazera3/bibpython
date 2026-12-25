@@ -635,12 +635,12 @@ class RelatorioPDF:
         largura_pagina, altura_pagina = A4
 
         # Configuração da folha
-        margem_x = 10 * mm
+        margem_x = 20 * mm
         margem_y = 10 * mm
 
         # Espaçamento entre etiquetas
         espacamento_x = 8 * mm
-        espacamento_y = 8 * mm
+        espacamento_y = 10 * mm
 
         # Margem interna da moldura
         padding_moldura_x = 1 * mm
@@ -657,7 +657,7 @@ class RelatorioPDF:
         deslocamento_textos = 0 * mm
 
         colunas = 3
-        linhas = 12
+        linhas = 11
 
         etiquetas_por_pagina = colunas * linhas
 
@@ -691,7 +691,7 @@ class RelatorioPDF:
 
         for indice, exemplar in enumerate(exemplares):
 
-            # Nova página a cada 36 etiquetas
+            # Nova página a cada 33 etiquetas
             if indice > 0 and indice % etiquetas_por_pagina == 0:
                 pdf.showPage()
 

@@ -24,6 +24,7 @@ Thumbs.db
 
 # Arquivos de teste
 tests/arquivos/
+PDF/
 
 # Arquivos de compilação
 build/

@@ -33,6 +33,20 @@ QPushButton#btnExcluir:pressed {
     background-color: #991B1B;
 }
 
+/* Botão alteras PIN */
+
+QPushButton#btnAlterarPin {
+    background-color: #DC2626;
+}
+
+QPushButton#btnAlterarPin:hover {
+    background-color: #B91C1C;
+}
+
+QPushButton#btnAlterarPin:pressed {
+    background-color: #991B1B;
+}
+
 /* Botão editar - Laranja Bootstrap */
 
 QPushButton#btnEditar {

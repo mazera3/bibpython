@@ -75,6 +75,7 @@ class SistemaView(QWidget):
         label_pin = QLabel("PIN de acesso à biblioteca:")
 
         self.btn_alterar_pin = QPushButton("🔑 Alterar PIN")
+        self.btn_alterar_pin.setObjectName("btnAlterarPin")
         self.btn_alterar_pin.setFixedWidth(150)
         self.btn_alterar_pin.clicked.connect(self.abrir_formulario_alterar_pin)
 
