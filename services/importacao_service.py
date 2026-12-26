@@ -17,6 +17,13 @@ from repositories.tipo_repository import TipoRepository
 
 class ImportacaoService:
 
+    def __init__(self):
+        self.mapa_ids_autores = {}
+        self.mapa_ids_editoras = {}
+        self.mapa_ids_generos = {}
+        self.mapa_ids_tipos = {}
+        self.mapa_ids_livros = {}
+
     # Ler arquivo
     def ler_arquivo(self, caminho, entidade=None):
 
@@ -146,7 +153,7 @@ class ImportacaoService:
         dados = []
 
         with open(caminho, "r", encoding="utf-8-sig", newline="") as arquivo:
-            leitor = csv.DictReader(arquivo, delimiter=";")
+            leitor = csv.DictReader(arquivo, delimiter=",")
 
             for linha in leitor:
                 registro = {
@@ -430,12 +437,19 @@ class ImportacaoService:
             try:
                 nome = registro.get("nome")
 
-                if not nome or not nome.strip():
+                if not nome or not str(nome).strip():
                     raise ValueError("Nome do autor não informado.")
 
-                autor = Autor(nome=nome.strip())
+                id_origem = registro.get("id")
 
-                repository.adicionar(autor)
+                if id_origem is None or not str(id_origem).strip():
+                    raise ValueError("ID original do autor não informado.")
+
+                autor = Autor(nome=str(nome).strip())
+
+                autor_cadastrado = repository.adicionar(autor)
+
+                self.mapa_ids_autores[str(id_origem).strip()] = autor_cadastrado.id
 
                 resultado["importados"] += 1
 
@@ -446,6 +460,7 @@ class ImportacaoService:
 
     # Importar Editoras
     def _importar_editoras(self, registros):
+
         from models.editora import Editora
 
         repository = EditoraRepository()
@@ -456,14 +471,23 @@ class ImportacaoService:
         }
 
         for numero_linha, registro in enumerate(registros, start=2):
+
             try:
                 nome = registro.get("nome")
 
-                if not nome or not nome.strip():
+                if not nome or not str(nome).strip():
                     raise ValueError("Nome da editora não informado.")
 
-                editora = Editora(nome=nome.strip())
-                repository.adicionar(editora)
+                id_origem = registro.get("id")
+
+                if id_origem is None or not str(id_origem).strip():
+                    raise ValueError("ID original da editora não informado.")
+
+                editora = Editora(nome=str(nome).strip())
+
+                editora_cadastrada = repository.adicionar(editora)
+
+                self.mapa_ids_editoras[str(id_origem).strip()] = editora_cadastrada.id
 
                 resultado["importados"] += 1
 
@@ -509,121 +533,6 @@ class ImportacaoService:
 
         return resultado
 
-    # Importar Livros
-    def _importar_livros(self, registros):
-
-        from models.livro import Livro
-
-        repository = LivroRepository()
-
-        resultado = {
-            "importados": 0,
-            "erros": [],
-        }
-
-        # Carrega autores e cria mapa nome -> ID.
-        autores = AutorRepository().listar()
-
-        mapa_autores = {
-            self._normalizar_valor(autor.nome): autor.id for autor in autores
-        }
-
-        # Carrega editoras e cria mapa nome -> ID.
-        editoras = EditoraRepository().listar()
-
-        mapa_editoras = {
-            self._normalizar_valor(editora.nome): editora.id for editora in editoras
-        }
-
-        # Carrega gêneros e cria mapa nome -> ID.
-        generos = GeneroRepository().listar()
-
-        mapa_generos = {
-            self._normalizar_valor(genero.nome): genero.id for genero in generos
-        }
-
-        # Carrega tipos e cria mapa nome -> ID.
-        tipos = TipoRepository().listar()
-
-        mapa_tipos = {self._normalizar_valor(tipo.nome): tipo.id for tipo in tipos}
-
-        for numero_linha, registro in enumerate(registros, start=2):
-
-            try:
-                titulo = registro.get("titulo")
-
-                if not titulo or not str(titulo).strip():
-                    raise ValueError("Título do livro não informado.")
-
-                # Localiza autor.
-                nome_autor = registro.get("autor")
-                id_autor = None
-
-                if nome_autor and str(nome_autor).strip():
-
-                    chave_autor = self._normalizar_valor(nome_autor)
-                    id_autor = mapa_autores.get(chave_autor)
-
-                    if id_autor is None:
-                        raise ValueError(f"Autor não encontrado: {nome_autor}.")
-
-                # Localiza editora.
-                nome_editora = registro.get("editora")
-                id_editora = None
-
-                if nome_editora and str(nome_editora).strip():
-
-                    chave_editora = self._normalizar_valor(nome_editora)
-                    id_editora = mapa_editoras.get(chave_editora)
-
-                    if id_editora is None:
-                        raise ValueError(f"Editora não encontrada: {nome_editora}.")
-
-                # Localiza gênero.
-                nome_genero = registro.get("genero")
-                id_genero = None
-
-                if nome_genero and str(nome_genero).strip():
-
-                    chave_genero = self._normalizar_valor(nome_genero)
-                    id_genero = mapa_generos.get(chave_genero)
-
-                    if id_genero is None:
-                        raise ValueError(f"Gênero não encontrado: {nome_genero}.")
-
-                # Localiza tipo.
-                nome_tipo = registro.get("tipo")
-                id_tipo = None
-
-                if nome_tipo and str(nome_tipo).strip():
-
-                    chave_tipo = self._normalizar_valor(nome_tipo)
-                    id_tipo = mapa_tipos.get(chave_tipo)
-
-                    if id_tipo is None:
-                        raise ValueError(f"Tipo não encontrado: {nome_tipo}.")
-
-                livro = Livro(
-                    titulo=self._padronizar_nome(titulo),
-                    id_autor=id_autor,
-                    id_editora=id_editora,
-                    id_genero=id_genero,
-                    id_tipo=id_tipo,
-                    isbn=registro.get("isbn") or "",
-                    ano=str(registro.get("ano") or ""),
-                    codigo=registro.get("codigo") or "",
-                    sinopse=registro.get("sinopse") or "",
-                )
-
-                repository.adicionar(livro)
-
-                resultado["importados"] += 1
-
-            except Exception as erro:
-                resultado["erros"].append(f"Linha {numero_linha}: {erro}")
-
-        return resultado
-
     # Importar
     def importar(self, caminho, entidade=None):
 
@@ -661,6 +570,7 @@ class ImportacaoService:
             "total_importados": 0,
             "total_duplicados": sum(duplicados.values()),
             "total_erros": len(erros_validacao),
+            "mapa_ids_livros": {},
         }
 
         # 6. Métodos de importação
@@ -696,6 +606,9 @@ class ImportacaoService:
                 retorno = metodo(registros)
 
                 resultado["importados"][entidade_atual] = retorno["importados"]
+
+                if entidade_atual == "livros":
+                    resultado["mapa_ids_livros"] = retorno["mapa_ids_livros"]
 
                 resultado["erros"].extend(retorno["erros"])
 
@@ -734,12 +647,19 @@ class ImportacaoService:
                 if not nome or not str(nome).strip():
                     raise ValueError("Nome do gênero não informado.")
 
+                id_origem = registro.get("id")
+
+                if id_origem is None or not str(id_origem).strip():
+                    raise ValueError("ID original do gênero não informado.")
+
                 genero = Genero(
                     nome=self._padronizar_nome(nome),
                     descricao=str(descricao).strip(),
                 )
 
-                repository.adicionar(genero)
+                genero_cadastrado = repository.adicionar(genero)
+
+                self.mapa_ids_generos[str(id_origem).strip()] = genero_cadastrado.id
 
                 resultado["importados"] += 1
 
@@ -768,9 +688,115 @@ class ImportacaoService:
                 if not nome or not str(nome).strip():
                     raise ValueError("Nome do tipo não informado.")
 
+                id_origem = registro.get("id")
+
+                if id_origem is None or not str(id_origem).strip():
+                    raise ValueError("ID original do tipo não informado.")
+
                 tipo = Tipo(nome=self._padronizar_nome(nome))
 
-                repository.adicionar(tipo)
+                tipo_cadastrado = repository.adicionar(tipo)
+
+                self.mapa_ids_tipos[str(id_origem).strip()] = tipo_cadastrado.id
+
+                resultado["importados"] += 1
+
+            except Exception as erro:
+                resultado["erros"].append(f"Linha {numero_linha}: {erro}")
+
+        return resultado
+
+    # Importar Livros
+    def _importar_livros(self, registros):
+
+        from models.livro import Livro
+
+        repository = LivroRepository()
+
+        resultado = {
+            "importados": 0,
+            "erros": [],
+            "mapa_ids_livros": self.mapa_ids_livros,
+        }
+
+        for numero_linha, registro in enumerate(registros, start=2):
+
+            try:
+                titulo = registro.get("titulo")
+
+                if not titulo or not str(titulo).strip():
+                    raise ValueError("Título do livro não informado.")
+
+                id_origem = registro.get("id")
+
+                if id_origem is None or not str(id_origem).strip():
+                    raise ValueError("ID original do livro não informado.")
+
+                id_origem = str(id_origem).strip()
+
+                # Relacionamentos
+                autor_origem = registro.get("autor_id")
+                editora_origem = registro.get("editora_id")
+                genero_origem = registro.get("categoria_id")
+                tipo_origem = registro.get("tipo_id")
+
+                id_autor = (
+                    self.mapa_ids_autores.get(str(autor_origem).strip())
+                    if autor_origem
+                    else None
+                )
+
+                id_editora = (
+                    self.mapa_ids_editoras.get(str(editora_origem).strip())
+                    if editora_origem
+                    else None
+                )
+
+                id_genero = (
+                    self.mapa_ids_generos.get(str(genero_origem).strip())
+                    if genero_origem
+                    else None
+                )
+
+                id_tipo = (
+                    self.mapa_ids_tipos.get(str(tipo_origem).strip())
+                    if tipo_origem
+                    else None
+                )
+
+                # Validar relacionamentos informados na origem
+                if autor_origem and id_autor is None:
+                    raise ValueError(f"Autor de origem {autor_origem} não encontrado.")
+
+                if editora_origem and id_editora is None:
+                    raise ValueError(
+                        f"Editora de origem {editora_origem} não encontrada."
+                    )
+
+                if genero_origem and id_genero is None:
+                    raise ValueError(
+                        f"Gênero de origem {genero_origem} não encontrado."
+                    )
+
+                if tipo_origem and id_tipo is None:
+                    raise ValueError(f"Tipo de origem {tipo_origem} não encontrado.")
+
+                livro = Livro(
+                    titulo=self._padronizar_nome(titulo),
+                    id_autor=id_autor,
+                    id_editora=id_editora,
+                    id_genero=id_genero,
+                    id_tipo=id_tipo,
+                    isbn=registro.get("isbn") or "",
+                    ano=str(registro.get("ano_publicacao") or ""),
+                    codigo=registro.get("codigo") or "",
+                    sinopse=registro.get("sinopse") or "",
+                )
+
+                livro_cadastrado = repository.adicionar(livro)
+
+                # Mapeia ID original para ID novo
+                self.mapa_ids_livros[id_origem] = livro_cadastrado.id
 
                 resultado["importados"] += 1
 

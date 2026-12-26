@@ -8,7 +8,7 @@ def up(conn):
 
             titulo TEXT NOT NULL,
 
-            id_autor INTEGER NOT NULL,
+            id_autor INTEGER,
 
             id_editora INTEGER,
 

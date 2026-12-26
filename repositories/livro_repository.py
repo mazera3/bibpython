@@ -59,7 +59,7 @@ class LivroRepository:
 
             FROM livros l
 
-            INNER JOIN autores a
+            LEFT JOIN autores a
                 ON a.id = l.id_autor
 
             LEFT JOIN editoras e
@@ -258,5 +258,71 @@ class LivroRepository:
             cursor = conn.execute("""
                 SELECT COUNT(*) FROM livros
             """)
+
+            return cursor.fetchone()[0]
+
+    # Listar livros de forma paginada
+    def listar_paginado(self, limite, deslocamento):
+
+        with self.db.conectar() as conn:
+
+            cursor = conn.execute(
+                self._consulta_base() + """
+                    ORDER BY l.id
+                    LIMIT ? OFFSET ?
+                """,
+                (limite, deslocamento),
+            )
+
+            registros = cursor.fetchall()
+
+        return [self._converter_registro(registro) for registro in registros]
+
+    # Pesquisar livros de forma paginada
+    def buscar_paginado(self, termo, limite, deslocamento):
+
+        with self.db.conectar() as conn:
+
+            cursor = conn.execute(
+                self._consulta_base() + """
+                    WHERE
+                        l.titulo LIKE ?
+                        OR a.nome LIKE ?
+                        OR e.nome LIKE ?
+                        OR l.isbn LIKE ?
+                        OR l.codigo LIKE ?
+                        OR g.nome LIKE ?
+                        OR t.nome LIKE ?
+                    ORDER BY l.titulo
+                    LIMIT ? OFFSET ?
+                """,
+                (f"%{termo}%",) * 7 + (limite, deslocamento),
+            )
+
+            registros = cursor.fetchall()
+
+        return [self._converter_registro(registro) for registro in registros]
+
+    # Contar resultados da pesquisa
+    def contar_busca(self, termo):
+
+        with self.db.conectar() as conn:
+
+            cursor = conn.execute(
+                f"""
+                    SELECT COUNT(*)
+                    FROM ({self._consulta_base()}
+                        WHERE
+                            l.titulo LIKE ?
+                            OR a.nome LIKE ?
+                            OR e.nome LIKE ?
+                            OR l.isbn LIKE ?
+                            OR l.codigo LIKE ?
+                            OR g.nome LIKE ?
+                            OR t.nome LIKE ?
+                    ) AS resultados
+                """,
+                (f"%{termo}%",) * 7,
+            )
 
             return cursor.fetchone()[0]
