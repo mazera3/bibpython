@@ -54,6 +54,23 @@ class EditoraRepository:
 
         return [Editora(id=registro[0], nome=registro[1]) for registro in registros]
 
+    # Listar editoras de forma paginada
+    def listar_paginado(self, limite, deslocamento):
+
+        with self.db.conectar() as conn:
+
+            registros = conn.execute(
+                """
+                SELECT id, nome
+                FROM editoras
+                ORDER BY nome
+                LIMIT ? OFFSET ?
+                """,
+                (limite, deslocamento),
+            ).fetchall()
+
+        return [Editora(id=registro[0], nome=registro[1]) for registro in registros]
+
     # Buscar por ID
     def buscar(self, editora_id):
 
@@ -86,6 +103,24 @@ class EditoraRepository:
                 ORDER BY nome
                 """,
                 (f"%{termo}%",),
+            ).fetchall()
+
+        return [Editora(id=registro[0], nome=registro[1]) for registro in registros]
+
+    # Pesquisar editoras de forma paginada
+    def buscar_paginado(self, termo, limite, deslocamento):
+
+        with self.db.conectar() as conn:
+
+            registros = conn.execute(
+                """
+                SELECT id, nome
+                FROM editoras
+                WHERE nome LIKE ?
+                ORDER BY nome
+                LIMIT ? OFFSET ?
+                """,
+                (f"%{termo}%", limite, deslocamento),
             ).fetchall()
 
         return [Editora(id=registro[0], nome=registro[1]) for registro in registros]
@@ -135,4 +170,20 @@ class EditoraRepository:
     def contar_todas(self):
         with self.db.conectar() as conn:
             cursor = conn.execute("SELECT COUNT(*) FROM editoras")
+            return cursor.fetchone()[0]
+
+    # Contar resultados da pesquisa
+    def contar_busca(self, termo):
+
+        with self.db.conectar() as conn:
+
+            cursor = conn.execute(
+                """
+                SELECT COUNT(*)
+                FROM editoras
+                WHERE nome LIKE ?
+                """,
+                (f"%{termo}%",),
+            )
+
             return cursor.fetchone()[0]

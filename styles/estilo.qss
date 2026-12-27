@@ -62,11 +62,26 @@ QPushButton#btnEditar:pressed {
     background-color: #C69500;
 }
 
+/* Botão adicionar exemplares */
+
+QPushButton#btnAdicionarExemplares {
+    background-color: #FFC107;
+    color: #212529;
+}
+
+QPushButton#btnAdicionarExemplares:hover {
+    background-color: #E0A800;
+}
+
+QPushButton#btnAdicionarExemplares:pressed {
+    background-color: #C69500;
+}
+
 /* Botão exemplares */
 
 QPushButton#btnExemplares {
     background-color: #23b318;
-    color: #212529;
+    color: white;
 }
 
 QPushButton#btnExemplares:hover {
@@ -74,8 +89,24 @@ QPushButton#btnExemplares:hover {
 }
 
 QPushButton#btnExemplares:pressed {
-    background-color: #0e7d25;
+    background-color: #656966;
 }
+
+/* Botão voltar */
+
+QPushButton#btnVoltar {
+    background-color: #373b37;
+    color: white;
+}
+
+QPushButton#btnVoltar:hover {
+    background-color: #232623;
+}
+
+QPushButton#btnVoltar:pressed {
+    background-color: #656966;
+}
+
 
 /* Campo de pesquisa */
 

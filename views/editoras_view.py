@@ -14,6 +14,7 @@ from PySide6.QtWidgets import (
     QLineEdit,
     QToolButton,
     QDialogButtonBox,
+    QComboBox,
 )
 
 from repositories.editora_repository import EditoraRepository
@@ -27,6 +28,12 @@ class EditorasView(QWidget):
         super().__init__(parent)
 
         self.repository = EditoraRepository()
+
+        # Controle da paginação
+        self.pagina_atual = 0
+        self.itens_por_pagina = 20
+        self.total_editoras = 0
+        self.total_paginas = 1
 
         layout_principal = QVBoxLayout(self)
 
@@ -49,6 +56,7 @@ class EditorasView(QWidget):
         self.campo_pesquisa = QLineEdit()
         self.campo_pesquisa.setObjectName("campoPesquisa")
         self.campo_pesquisa.setPlaceholderText("Digite o nome da editora...")
+        self.campo_pesquisa.returnPressed.connect(self.pesquisar_editoras)
 
         self.btn_pesquisar = QToolButton()
         self.btn_pesquisar.setText("🔍")
@@ -57,7 +65,6 @@ class EditorasView(QWidget):
         barra.addWidget(self.btn_novo)
         barra.addWidget(self.btn_editar)
         barra.addWidget(self.btn_excluir)
-        barra.addStretch()
         barra.addWidget(self.campo_pesquisa)
         barra.addWidget(self.btn_pesquisar)
         barra.addWidget(self.btn_atualizar)
@@ -87,25 +94,92 @@ class EditorasView(QWidget):
 
         layout_principal.addWidget(self.tabela)
 
+        # --------------------------------------------------
+        # Paginação
+        # --------------------------------------------------
+
+        barra_paginacao = QHBoxLayout()
+
+        self.btn_primeira = QPushButton("<<")
+        self.btn_primeira.clicked.connect(self.ir_primeira_pagina)
+
+        self.btn_anterior = QPushButton("<")
+        self.btn_anterior.clicked.connect(self.ir_pagina_anterior)
+
+        self.label_pagina = QLabel("Página 1 de 1")
+
+        self.btn_proxima = QPushButton(">")
+        self.btn_proxima.clicked.connect(self.ir_proxima_pagina)
+
+        self.btn_ultima = QPushButton(">>")
+        self.btn_ultima.clicked.connect(self.ir_ultima_pagina)
+
+        self.combo_limite = QComboBox()
+        self.combo_limite.addItem("20 por página", 20)
+        self.combo_limite.addItem("25 por página", 25)
+        self.combo_limite.addItem("50 por página", 50)
+        self.combo_limite.addItem("75 por página", 75)
+        self.combo_limite.addItem("100 por página", 100)
+
+        self.combo_limite.currentIndexChanged.connect(
+            self.alterar_quantidade_por_pagina
+        )
+
+        barra_paginacao.addWidget(self.btn_primeira)
+        barra_paginacao.addWidget(self.btn_anterior)
+        barra_paginacao.addWidget(self.label_pagina)
+        barra_paginacao.addWidget(self.btn_proxima)
+        barra_paginacao.addWidget(self.btn_ultima)
+        barra_paginacao.addStretch()
+        barra_paginacao.addWidget(self.combo_limite)
+
+        layout_principal.addLayout(barra_paginacao)
+
         # Eventos
         self.btn_novo.clicked.connect(self.novo_editora)
         self.btn_editar.clicked.connect(self.editar_editora)
         self.btn_excluir.clicked.connect(self.excluir_editora)
-        self.btn_atualizar.clicked.connect(self.carregar_editoras)
+        self.btn_atualizar.clicked.connect(self.limpar_pesquisa)
         self.btn_pesquisar.clicked.connect(self.pesquisar_editoras)
-        self.campo_pesquisa.returnPressed.connect(self.pesquisar_editoras)
 
         self.carregar_editoras()
 
-    # --------------------------------------------------
-    # Listagem
-    # --------------------------------------------------
-
+    # Listagem paginada
     def carregar_editoras(self):
 
-        editoras = self.repository.listar()
+        termo = self.campo_pesquisa.text().strip()
+
+        # Conta os registros
+        if termo:
+            self.total_editoras = self.repository.contar_busca(termo)
+        else:
+            self.total_editoras = self.repository.contar_todas()
+
+        # Calcula o total de páginas
+        self.total_paginas = max(
+            1,
+            (self.total_editoras + self.itens_por_pagina - 1) // self.itens_por_pagina,
+        )
+
+        # Garante que a página atual seja válida
+        if self.pagina_atual >= self.total_paginas:
+            self.pagina_atual = self.total_paginas - 1
+
+        deslocamento = self.pagina_atual * self.itens_por_pagina
+
+        # Carrega somente os registros da página
+        if termo:
+            editoras = self.repository.buscar_paginado(
+                termo, self.itens_por_pagina, deslocamento
+            )
+        else:
+            editoras = self.repository.listar_paginado(
+                self.itens_por_pagina, deslocamento
+            )
 
         self.exibir_editoras(editoras)
+
+        self.atualizar_controles_paginacao()
 
     def exibir_editoras(self, editoras):
 
@@ -122,10 +196,46 @@ class EditorasView(QWidget):
         self.tabela.clearSelection()
         self.tabela.setCurrentCell(-1, -1)
 
-    # --------------------------------------------------
-    # Cadastro
-    # --------------------------------------------------
+    def atualizar_controles_paginacao(self):
 
+        self.label_pagina.setText(
+            f"Página {self.pagina_atual + 1} de {self.total_paginas}"
+            f"  |  {self.total_editoras} editoras"
+        )
+
+        self.btn_primeira.setEnabled(self.pagina_atual > 0)
+        self.btn_anterior.setEnabled(self.pagina_atual > 0)
+
+        self.btn_proxima.setEnabled(self.pagina_atual < self.total_paginas - 1)
+
+        self.btn_ultima.setEnabled(self.pagina_atual < self.total_paginas - 1)
+
+    # Seleção
+    def obter_editora_selecionada(self):
+
+        linhas = self.tabela.selectionModel().selectedRows()
+
+        if not linhas:
+            return None
+
+        linha = linhas[0].row()
+
+        item = self.tabela.item(linha, 0)
+
+        if not item:
+            return None
+
+        id_editora = int(item.text())
+
+        return self.repository.buscar(id_editora)
+
+    # Pesquisa editora
+    def pesquisar_editoras(self):
+
+        self.pagina_atual = 0
+        self.carregar_editoras()
+
+    # Cadastro
     def novo_editora(self):
 
         formulario = FormularioEditora(parent=self)
@@ -145,10 +255,7 @@ class EditorasView(QWidget):
             except Exception as erro:
                 self.mostrar_aviso(f"Erro ao cadastrar editora:\n{erro}")
 
-    # --------------------------------------------------
     # Edição
-    # --------------------------------------------------
-
     def editar_editora(self):
 
         editora = self.obter_editora_selecionada()
@@ -174,10 +281,7 @@ class EditorasView(QWidget):
             except Exception as erro:
                 self.mostrar_aviso(f"Erro ao atualizar editora:\n{erro}")
 
-    # --------------------------------------------------
     # Exclusão
-    # --------------------------------------------------
-
     def excluir_editora(self):
 
         editora = self.obter_editora_selecionada()
@@ -225,44 +329,6 @@ class EditorasView(QWidget):
             self.mostrar_aviso(
                 "Esta editora possui livros cadastrados. " "Não é possível excluí-la."
             )
-
-    # --------------------------------------------------
-    # Seleção
-    # --------------------------------------------------
-
-    def obter_editora_selecionada(self):
-
-        linhas = self.tabela.selectionModel().selectedRows()
-
-        if not linhas:
-            return None
-
-        linha = linhas[0].row()
-
-        item = self.tabela.item(linha, 0)
-
-        if not item:
-            return None
-
-        id_editora = int(item.text())
-
-        return self.repository.buscar(id_editora)
-
-    # --------------------------------------------------
-    # Pesquisa
-    # --------------------------------------------------
-
-    def pesquisar_editoras(self):
-
-        termo = self.campo_pesquisa.text().strip()
-
-        if not termo:
-            self.carregar_editoras()
-            return
-
-        editoras = self.repository.buscar_por_nome(termo)
-
-        self.exibir_editoras(editoras)
 
     # --------------------------------------------------
     # Mensagens
@@ -349,3 +415,39 @@ class EditorasView(QWidget):
         dialogo.conteudo_layout.addWidget(botoes)
 
         dialogo.exec()
+
+    # métodos de navegação
+    def ir_primeira_pagina(self):
+
+        self.pagina_atual = 0
+        self.carregar_editoras()
+
+    def ir_pagina_anterior(self):
+
+        if self.pagina_atual > 0:
+            self.pagina_atual -= 1
+            self.carregar_editoras()
+
+    def ir_proxima_pagina(self):
+
+        if self.pagina_atual < self.total_paginas - 1:
+            self.pagina_atual += 1
+            self.carregar_editoras()
+
+    def ir_ultima_pagina(self):
+
+        self.pagina_atual = self.total_paginas - 1
+        self.carregar_editoras()
+
+    def alterar_quantidade_por_pagina(self):
+
+        self.itens_por_pagina = self.combo_limite.currentData()
+        self.pagina_atual = 0
+        self.carregar_editoras()
+
+    def limpar_pesquisa(self):
+
+        self.campo_pesquisa.clear()
+
+        self.pagina_atual = 0
+        self.carregar_editoras()

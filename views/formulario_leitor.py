@@ -9,6 +9,7 @@ from PySide6.QtWidgets import (
 
 from models.leitor import Leitor
 from utils.dialogo_overlay import DialogoOverlay
+from datetime import datetime
 from utils.constantes import OPCOES_SEXO, TIPOS_LEITOR
 
 
@@ -53,6 +54,7 @@ class FormularioLeitor(DialogoOverlay):
 
         # Data
         self.campo_data = QLineEdit()
+        self.campo_data.setInputMask("00/00/0000;_")
         self.campo_data.setPlaceholderText("DD/MM/AAAA")
 
         formulario.addRow("Nome:", self.campo_nome)
@@ -87,7 +89,21 @@ class FormularioLeitor(DialogoOverlay):
 
         self.campo_nome.setText(leitor.nome)
         self.campo_matricula.setText(leitor.matricula)
-        self.campo_data.setText(leitor.data or "")
+
+        # Converter data ISO para formato brasileiro
+        data = leitor.data or ""
+
+        if data:
+            try:
+                data = datetime.strptime(data, "%Y-%m-%d").strftime("%d/%m/%Y")
+            except ValueError:
+                try:
+                    datetime.strptime(data, "%d/%m/%Y")
+                except ValueError:
+                    data = ""
+
+        self.campo_data.setText(data)
+
         self.campo_telefone.setText(leitor.telefone or "")
         self.campo_email.setText(leitor.email or "")
 
@@ -120,8 +136,25 @@ class FormularioLeitor(DialogoOverlay):
 
         nome = self.campo_nome.text().strip()
         matricula = self.campo_matricula.text().strip()
-        data = self.campo_data.text().strip()
+
+        # Converter data brasileira para ISO
+        data_digitada = self.campo_data.text().replace("_", "").strip()
+
+        data = ""
+
+        if data_digitada:
+            try:
+                data = datetime.strptime(data_digitada, "%d/%m/%Y").strftime("%Y-%m-%d")
+
+            except ValueError:
+                self.mostrar_aviso("Informe uma data válida no formato DD/MM/AAAA.")
+                self.campo_data.setFocus()
+                return
+
+        # Telefone
         telefone = self.campo_telefone.text().strip()
+
+        # E-mail
         email = self.campo_email.text().strip()
 
         sexo = self.combo_sexo.currentText()

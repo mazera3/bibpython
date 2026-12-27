@@ -11,11 +11,13 @@ from PySide6.QtWidgets import (
     QDialogButtonBox,
     QLineEdit,
     QToolButton,
+    QComboBox,
 )
 
 from repositories.leitor_repository import LeitorRepository
 from views.formulario_leitor import FormularioLeitor
 from utils.dialogo_overlay import DialogoOverlay
+from datetime import datetime
 
 
 class LeitoresView(QWidget):
@@ -25,6 +27,12 @@ class LeitoresView(QWidget):
         super().__init__(parent)
 
         self.repository = LeitorRepository()
+
+        # Controle da paginação
+        self.pagina_atual = 0
+        self.itens_por_pagina = 20
+        self.total_leitores = 0
+        self.total_paginas = 1
 
         # Layout principal
         layout = QVBoxLayout(self)
@@ -121,19 +129,88 @@ class LeitoresView(QWidget):
 
         layout.addWidget(self.tabela, stretch=1)
 
+        # --------------------------------------------------
+        # Paginação
+        # --------------------------------------------------
+
+        barra_paginacao = QHBoxLayout()
+
+        self.btn_primeira = QPushButton("<<")
+        self.btn_primeira.clicked.connect(self.ir_primeira_pagina)
+
+        self.btn_anterior = QPushButton("<")
+        self.btn_anterior.clicked.connect(self.ir_pagina_anterior)
+
+        self.label_pagina = QLabel("Página 1 de 1")
+
+        self.btn_proxima = QPushButton(">")
+        self.btn_proxima.clicked.connect(self.ir_proxima_pagina)
+
+        self.btn_ultima = QPushButton(">>")
+        self.btn_ultima.clicked.connect(self.ir_ultima_pagina)
+
+        self.combo_limite = QComboBox()
+        self.combo_limite.addItem("20 por página", 20)
+        self.combo_limite.addItem("25 por página", 25)
+        self.combo_limite.addItem("50 por página", 50)
+        self.combo_limite.addItem("75 por página", 75)
+        self.combo_limite.addItem("100 por página", 100)
+
+        self.combo_limite.currentIndexChanged.connect(
+            self.alterar_quantidade_por_pagina
+        )
+
+        barra_paginacao.addWidget(self.btn_primeira)
+        barra_paginacao.addWidget(self.btn_anterior)
+        barra_paginacao.addWidget(self.label_pagina)
+        barra_paginacao.addWidget(self.btn_proxima)
+        barra_paginacao.addWidget(self.btn_ultima)
+        barra_paginacao.addStretch()
+        barra_paginacao.addWidget(self.combo_limite)
+
+        layout.addLayout(barra_paginacao)
+
         # Carregar leitores
         self.carregar_leitores()
 
-    # --------------------------------------------------
-    # Listagem
-    # --------------------------------------------------
-
+    # Listagem paginada
     def carregar_leitores(self):
 
-        leitores = self.repository.listar()
+        termo = self.campo_pesquisa.text().strip()
+
+        # Conta os registros
+        if termo:
+            self.total_leitores = self.repository.contar_busca(termo)
+        else:
+            self.total_leitores = self.repository.contar_todos()
+
+        # Calcula o total de páginas
+        self.total_paginas = max(
+            1,
+            (self.total_leitores + self.itens_por_pagina - 1) // self.itens_por_pagina,
+        )
+
+        # Garante que a página atual seja válida
+        if self.pagina_atual >= self.total_paginas:
+            self.pagina_atual = self.total_paginas - 1
+
+        deslocamento = self.pagina_atual * self.itens_por_pagina
+
+        # Carrega somente os registros da página
+        if termo:
+            leitores = self.repository.buscar_paginado(
+                termo, self.itens_por_pagina, deslocamento
+            )
+        else:
+            leitores = self.repository.listar_paginado(
+                self.itens_por_pagina, deslocamento
+            )
 
         self.exibir_leitores(leitores)
 
+        self.atualizar_controles_paginacao()
+
+    # Exibir
     def exibir_leitores(self, leitores):
 
         self.tabela.setRowCount(len(leitores))
@@ -146,21 +223,47 @@ class LeitoresView(QWidget):
 
             self.tabela.setItem(linha, 2, QTableWidgetItem(leitor.matricula))
 
+            # Exibição do E-Mail
             self.tabela.setItem(linha, 3, QTableWidgetItem(leitor.email))
 
+            # Exibição do Telefone
             self.tabela.setItem(linha, 4, QTableWidgetItem(leitor.telefone))
 
-            self.tabela.setItem(linha, 5, QTableWidgetItem(leitor.data or ""))
+            # Exibição da Data
+            data_formatada = ""
 
+            if leitor.data:
+                try:
+                    data_formatada = datetime.strptime(
+                        leitor.data, "%Y-%m-%d"
+                    ).strftime("%d/%m/%Y")
+                except ValueError:
+                    data_formatada = leitor.data
+
+            self.tabela.setItem(linha, 5, QTableWidgetItem(data_formatada))
+
+            # Exibição do Sexo
             self.tabela.setItem(linha, 6, QTableWidgetItem(leitor.sexo))
 
         self.tabela.clearSelection()
         self.tabela.setCurrentCell(-1, -1)
 
-    # --------------------------------------------------
-    # Cadastro
-    # --------------------------------------------------
+    # Atualizar controles de paginação
+    def atualizar_controles_paginacao(self):
 
+        self.label_pagina.setText(
+            f"Página {self.pagina_atual + 1} de {self.total_paginas}"
+            f"  |  {self.total_leitores} leitores"
+        )
+
+        self.btn_primeira.setEnabled(self.pagina_atual > 0)
+        self.btn_anterior.setEnabled(self.pagina_atual > 0)
+
+        self.btn_proxima.setEnabled(self.pagina_atual < self.total_paginas - 1)
+
+        self.btn_ultima.setEnabled(self.pagina_atual < self.total_paginas - 1)
+
+    # Cadastro
     def novo_leitor(self):
 
         formulario = FormularioLeitor(parent=self)
@@ -183,10 +286,7 @@ class LeitoresView(QWidget):
 
                 self.mostrar_aviso(f"Não foi possível cadastrar o leitor.\n\n{erro}")
 
-    # --------------------------------------------------
     # Edição
-    # --------------------------------------------------
-
     def editar_leitor(self):
 
         linha = self.tabela.currentRow()
@@ -224,10 +324,7 @@ class LeitoresView(QWidget):
 
                 self.mostrar_aviso(f"Não foi possível atualizar o leitor.\n\n{erro}")
 
-    # --------------------------------------------------
     # Exclusão
-    # --------------------------------------------------
-
     def excluir_leitor(self):
 
         linha = self.tabela.currentRow()
@@ -277,26 +374,18 @@ class LeitoresView(QWidget):
 
                 self.mostrar_aviso("Não foi possível excluir o leitor.")
 
-    # --------------------------------------------------
     # Pesquisa
-    # --------------------------------------------------
-
     def pesquisar_leitores(self):
 
-        termo = self.campo_pesquisa.text().strip()
+        self.pagina_atual = 0
+        self.carregar_leitores()
 
-        if not termo:
-            self.carregar_leitores()
-            return
-
-        leitores = self.repository.buscar(termo)
-
-        self.exibir_leitores(leitores)
-
+    # Limpar pesquisa
     def limpar_pesquisa(self):
 
         self.campo_pesquisa.clear()
 
+        self.pagina_atual = 0
         self.carregar_leitores()
 
     # --------------------------------------------------
@@ -384,3 +473,32 @@ class LeitoresView(QWidget):
         dialogo.conteudo_layout.addWidget(botoes)
 
         dialogo.exec()
+
+    # Métodos de navegação
+    def ir_primeira_pagina(self):
+
+        self.pagina_atual = 0
+        self.carregar_leitores()
+
+    def ir_pagina_anterior(self):
+
+        if self.pagina_atual > 0:
+            self.pagina_atual -= 1
+            self.carregar_leitores()
+
+    def ir_proxima_pagina(self):
+
+        if self.pagina_atual < self.total_paginas - 1:
+            self.pagina_atual += 1
+            self.carregar_leitores()
+
+    def ir_ultima_pagina(self):
+
+        self.pagina_atual = self.total_paginas - 1
+        self.carregar_leitores()
+
+    def alterar_quantidade_por_pagina(self):
+
+        self.itens_por_pagina = self.combo_limite.currentData()
+        self.pagina_atual = 0
+        self.carregar_leitores()

@@ -13,10 +13,12 @@ from PySide6.QtWidgets import (
     QGroupBox,
     QScrollArea,
     QDialogButtonBox,
+    QApplication,
     QMessageBox,
 )
 from utils.dialogo_overlay import DialogoOverlay
 from services.importacao_service import ImportacaoService
+from datetime import datetime
 
 
 class ImportacaoView(QWidget):
@@ -33,6 +35,7 @@ class ImportacaoView(QWidget):
             "tipos": None,
             "leitores": None,
             "livros": None,
+            "exemplares": None,
         }
         self.etiquetas = {}
         self.criar_interface()
@@ -54,8 +57,9 @@ class ImportacaoView(QWidget):
         layout.addWidget(titulo)
 
         descricao = QLabel(
-            "Importe livros, autores, editoras e leitores "
-            "a partir de planilhas ou arquivos CSV."
+            "Importe livros, exemplares, autores, editoras, "
+            "gêneros, tipos e leitores a partir de planilhas "
+            "ou arquivos CSV."
         )
 
         descricao.setWordWrap(True)
@@ -215,6 +219,7 @@ class ImportacaoView(QWidget):
             ("tipos", "4. TIPOS"),
             ("leitores", "5. LEITORES"),
             ("livros", "6. LIVROS"),
+            ("exemplares", "7. EXEMPLARES"),
         ]
 
         self.etiquetas.clear()
@@ -302,6 +307,7 @@ class ImportacaoView(QWidget):
                 "tipos": 0,
                 "leitores": 0,
                 "livros": 0,
+                "exemplares": 0,
             },
             "duplicados": {
                 "autores": 0,
@@ -310,6 +316,7 @@ class ImportacaoView(QWidget):
                 "tipos": 0,
                 "leitores": 0,
                 "livros": 0,
+                "exemplares": 0,
             },
             "erros": [],
         }
@@ -330,6 +337,7 @@ class ImportacaoView(QWidget):
                 "tipos",
                 "leitores",
                 "livros",
+                "exemplares",
             ):
                 caminho = self.arquivos.get(entidade)
 
@@ -392,6 +400,34 @@ class ImportacaoView(QWidget):
         total_duplicados = sum(resultado_final["duplicados"].values())
         total_erros = len(resultado_final["erros"])
 
+        # --------------------------------------------------
+        # MONTAGEM DO RELATÓRIO COMPLETO
+        # --------------------------------------------------
+
+        texto_relatorio = (
+            "# RESULTADO DA IMPORTAÇÃO\n\n"
+            f"Importação concluída {'com avisos' if total_erros else 'com sucesso'}\n\n"
+            "Resultado da importação\n\n"
+            "# REGISTROS IMPORTADOS\n"
+            f"Autores: {resultado_final['importados']['autores']}\n"
+            f"Editoras: {resultado_final['importados']['editoras']}\n"
+            f"Gêneros: {resultado_final['importados']['generos']}\n"
+            f"Tipos: {resultado_final['importados']['tipos']}\n"
+            f"Leitores: {resultado_final['importados']['leitores']}\n"
+            f"Livros: {resultado_final['importados']['livros']}\n"
+            f"Exemplares: {resultado_final['importados']['exemplares']}\n\n"
+            f"Total importados: {total_importados}\n"
+            f"Duplicados ignorados: {total_duplicados}\n"
+            f"Erros: {total_erros}\n"
+        )
+
+        if resultado_final["erros"]:
+            texto_relatorio += "\n# DETALHES DOS ERROS\n\n"
+
+            texto_relatorio += "\n".join(
+                f"- {erro}" for erro in resultado_final["erros"]
+            )
+
         # Mensagem resumida na janela
         self.resultado.setText(
             f"Última importação: {total_importados} importados, "
@@ -399,17 +435,14 @@ class ImportacaoView(QWidget):
         )
 
         # --------------------------------------------------
-        # RESUMO DA IMPORTAÇÃO
+        # JANELA DE RESULTADO
         # --------------------------------------------------
 
         dialogo = DialogoOverlay(self)
 
         if total_erros:
-
             dialogo.setWindowTitle("Importação concluída com avisos")
-
         else:
-
             dialogo.setWindowTitle("Importação concluída")
 
         dialogo.setDialogWidth(550)
@@ -423,7 +456,11 @@ class ImportacaoView(QWidget):
         """)
 
         dialogo.conteudo_layout.addWidget(titulo)
-        # Resumo
+
+        # --------------------------------------------------
+        # RESUMO
+        # --------------------------------------------------
+
         resumo = QLabel(
             "REGISTROS IMPORTADOS\n"
             f"Autores: {resultado_final['importados']['autores']}\n"
@@ -432,6 +469,7 @@ class ImportacaoView(QWidget):
             f"Tipos: {resultado_final['importados']['tipos']}\n"
             f"Leitores: {resultado_final['importados']['leitores']}\n"
             f"Livros: {resultado_final['importados']['livros']}\n"
+            f"Exemplares: {resultado_final['importados']['exemplares']}\n"
             "\n"
             f"Total importados: {total_importados}\n"
             f"Duplicados ignorados: {total_duplicados}\n"
@@ -479,6 +517,84 @@ class ImportacaoView(QWidget):
             area_detalhes.setWidget(conteudo_detalhes)
 
             dialogo.conteudo_layout.addWidget(area_detalhes)
+
+        # --------------------------------------------------
+        # COPIAR E SALVAR RELATÓRIO
+        # --------------------------------------------------
+
+        layout_acoes = QHBoxLayout()
+
+        btn_copiar = QPushButton("Copiar relatório")
+        btn_salvar = QPushButton("Salvar relatório")
+
+        layout_acoes.addWidget(btn_copiar)
+        layout_acoes.addWidget(btn_salvar)
+
+        dialogo.conteudo_layout.addLayout(layout_acoes)
+
+        # Mensagem de retorno
+        status_relatorio = QLabel("")
+
+        status_relatorio.setStyleSheet("""
+            color: #16a34a;
+            font-size: 12px;
+        """)
+
+        dialogo.conteudo_layout.addWidget(status_relatorio)
+
+        # --------------------------------------------------
+        # AÇÃO: COPIAR
+        # --------------------------------------------------
+
+        def copiar_relatorio():
+
+            QApplication.clipboard().setText(texto_relatorio)
+
+            status_relatorio.setText("Relatório copiado para a área de transferência!")
+
+        btn_copiar.clicked.connect(copiar_relatorio)
+
+        # --------------------------------------------------
+        # AÇÃO: SALVAR
+        # --------------------------------------------------
+
+        def salvar_relatorio():
+
+            nome_arquivo = (
+                f"relatorio_importacao_"
+                f"{datetime.now().strftime('%Y-%m-%d_%H-%M-%S')}.txt"
+            )
+
+            caminho, _ = QFileDialog.getSaveFileName(
+                dialogo,
+                "Salvar relatório de importação",
+                nome_arquivo,
+                "Arquivo de texto (*.txt)",
+            )
+
+            if not caminho:
+                return
+
+            if not caminho.lower().endswith(".txt"):
+                caminho += ".txt"
+
+            try:
+
+                with open(caminho, "w", encoding="utf-8") as arquivo:
+                    arquivo.write(texto_relatorio)
+
+                status_relatorio.setText("Relatório salvo com sucesso!")
+
+            except OSError as erro:
+
+                status_relatorio.setStyleSheet("""
+                    color: #dc2626;
+                    font-size: 12px;
+                """)
+
+                status_relatorio.setText(f"Erro ao salvar relatório: {erro}")
+
+        btn_salvar.clicked.connect(salvar_relatorio)
 
         # --------------------------------------------------
         # BOTÃO OK

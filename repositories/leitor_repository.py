@@ -105,6 +105,31 @@ class LeitorRepository:
 
         return [self._converter_registro(registro) for registro in registros]
 
+    # Listar leitores de forma paginada
+    def listar_paginado(self, limite, deslocamento):
+
+        with self.db.conectar() as conn:
+
+            registros = conn.execute(
+                """
+                SELECT
+                    id,
+                    nome,
+                    matricula,
+                    data,
+                    sexo,
+                    telefone,
+                    email,
+                    tipo_leitor
+                FROM leitores
+                ORDER BY nome
+                LIMIT ? OFFSET ?
+                """,
+                (limite, deslocamento),
+            ).fetchall()
+
+        return [self._converter_registro(registro) for registro in registros]
+
     # Buscar
     def buscar(self, termo):
 
@@ -126,6 +151,37 @@ class LeitorRepository:
                 ORDER BY nome
                 """,
                 (f"%{termo}%", f"%{termo}%"),
+            ).fetchall()
+
+        return [self._converter_registro(registro) for registro in registros]
+
+    # Pesquisar leitores de forma paginada
+    def buscar_paginado(self, termo, limite, deslocamento):
+
+        with self.db.conectar() as conn:
+
+            registros = conn.execute(
+                """
+                SELECT
+                    id,
+                    nome,
+                    matricula,
+                    data,
+                    sexo,
+                    telefone,
+                    email,
+                    tipo_leitor
+                FROM leitores
+                WHERE nome LIKE ? OR matricula LIKE ?
+                ORDER BY nome
+                LIMIT ? OFFSET ?
+                """,
+                (
+                    f"%{termo}%",
+                    f"%{termo}%",
+                    limite,
+                    deslocamento,
+                ),
             ).fetchall()
 
         return [self._converter_registro(registro) for registro in registros]
@@ -201,3 +257,28 @@ class LeitorRepository:
             )
 
             return cursor.rowcount > 0
+
+    # Contar todos os leitores
+    def contar_todos(self):
+
+        with self.db.conectar() as conn:
+
+            cursor = conn.execute("SELECT COUNT(*) FROM leitores")
+
+            return cursor.fetchone()[0]
+
+    # Contar resultados da pesquisa
+    def contar_busca(self, termo):
+
+        with self.db.conectar() as conn:
+
+            cursor = conn.execute(
+                """
+                SELECT COUNT(*)
+                FROM leitores
+                WHERE nome LIKE ? OR matricula LIKE ?
+                """,
+                (f"%{termo}%", f"%{termo}%"),
+            )
+
+            return cursor.fetchone()[0]

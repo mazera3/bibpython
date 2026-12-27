@@ -20,7 +20,7 @@ class FormularioAutor(DialogoOverlay):
 
         self.setWindowTitle("Editar Autor" if autor else "Novo Autor")
 
-        self.setDialogWidth(400)
+        self.setDialogWidth(550)
 
         layout = self.conteudo_layout
 

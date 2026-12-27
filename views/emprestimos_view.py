@@ -357,7 +357,7 @@ class EmprestimosView(QWidget):
         dialogo = DialogoOverlay(self)
 
         dialogo.setWindowTitle("Confirmar devolução")
-        dialogo.setDialogWidth(400)
+        dialogo.setDialogWidth(500)
 
         mensagem = QLabel(
             f"Confirmar a devolução do livro:\n\n"
@@ -367,6 +367,7 @@ class EmprestimosView(QWidget):
         )
 
         mensagem.setWordWrap(True)
+        mensagem.setMinimumWidth(400)
         mensagem.setAlignment(Qt.AlignmentFlag.AlignCenter)
 
         dialogo.conteudo_layout.addWidget(mensagem)

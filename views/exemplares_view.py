@@ -12,6 +12,7 @@ from PySide6.QtWidgets import (
     QSpinBox,
     QDialogButtonBox,
     QLineEdit,
+    QComboBox,
 )
 
 from repositories.exemplar_repository import ExemplarRepository
@@ -31,6 +32,12 @@ class ExemplaresView(QWidget):
         self.service = ExemplarService()
 
         self.livro = None
+
+        # Paginação
+        self.pagina_atual = 0
+        self.itens_por_pagina = 20
+        self.total_exemplares = 0
+        self.total_paginas = 1
 
         # Layout principal
         layout = QVBoxLayout(self)
@@ -103,10 +110,13 @@ class ExemplaresView(QWidget):
         self.campo_pesquisa.setObjectName("campoPesquisa")
         self.campo_pesquisa.setPlaceholderText("Pesquisar por tombo ou livro...")
 
-        self.campo_pesquisa.textChanged.connect(self.filtrar_exemplares)
+        self.campo_pesquisa.textChanged.connect(
+            lambda: self.filtrar_exemplares(reiniciar_pagina=True)
+        )
         # ****************
 
         self.btn_adicionar = QPushButton("Adicionar exemplares")
+        self.btn_adicionar.setObjectName("btnAdicionarExemplares")
         self.btn_adicionar.clicked.connect(self.adicionar_exemplares)
 
         self.btn_atualizar = QPushButton("Atualizar")
@@ -116,11 +126,15 @@ class ExemplaresView(QWidget):
         self.btn_excluir.setObjectName("btnExcluir")
         self.btn_excluir.clicked.connect(self.excluir_exemplar)
 
+        self.btn_voltar = QPushButton("Voltar para Livros")
+        self.btn_voltar.setObjectName("btnVoltar")
+        self.btn_voltar.clicked.connect(self.voltar_solicitado.emit)
+
+        barra.addWidget(self.btn_voltar)
         barra.addWidget(self.campo_pesquisa)
         barra.addWidget(self.btn_adicionar)
         barra.addWidget(self.btn_atualizar)
         barra.addWidget(self.btn_excluir)
-        barra.addStretch()
 
         layout.addLayout(barra)
 
@@ -159,26 +173,75 @@ class ExemplaresView(QWidget):
 
         layout.addWidget(self.tabela, stretch=1)
 
-        # --------------------------------------------------
-        # RODAPÉ
-        # --------------------------------------------------
+        # Barra de paginação
+        barra_paginacao = QHBoxLayout()
 
-        rodape = QHBoxLayout()
+        self.btn_primeira = QPushButton("<<")
+        self.btn_anterior = QPushButton("<")
 
-        rodape.addStretch()
+        self.label_paginacao = QLabel("Página 1 de 1")
 
-        self.btn_voltar = QPushButton("Voltar para Livros")
-        self.btn_voltar.clicked.connect(self.voltar_solicitado.emit)
+        self.btn_proxima = QPushButton(">")
+        self.btn_ultima = QPushButton(">>")
 
-        rodape.addWidget(self.btn_voltar)
+        self.combo_itens_pagina = QComboBox()
+        self.combo_itens_pagina.addItems(["20", "25", "50", "75", "100"])
+        self.combo_itens_pagina.setCurrentText("20")
 
-        layout.addLayout(rodape)
+        barra_paginacao.addWidget(self.btn_primeira)
+        barra_paginacao.addWidget(self.btn_anterior)
+        barra_paginacao.addWidget(self.label_paginacao)
+        barra_paginacao.addWidget(self.btn_proxima)
+        barra_paginacao.addWidget(self.btn_ultima)
+        barra_paginacao.addSpacing(10)
+        barra_paginacao.addWidget(QLabel("Itens por página:"))
+        barra_paginacao.addWidget(self.combo_itens_pagina)
+
+        barra_paginacao.addStretch()
+
+        layout.addLayout(barra_paginacao)
+
+        # Eventos da paginação
+        self.btn_primeira.clicked.connect(self.ir_primeira_pagina)
+        self.btn_anterior.clicked.connect(self.ir_pagina_anterior)
+        self.btn_proxima.clicked.connect(self.ir_proxima_pagina)
+        self.btn_ultima.clicked.connect(self.ir_ultima_pagina)
+
+        self.combo_itens_pagina.currentTextChanged.connect(
+            self.alterar_itens_por_pagina
+        )
+
+    # Métodos de navegação
+    def ir_primeira_pagina(self):
+        self.pagina_atual = 0
+        self.filtrar_exemplares()
+
+    def ir_pagina_anterior(self):
+        if self.pagina_atual > 0:
+            self.pagina_atual -= 1
+            self.filtrar_exemplares()
+
+    def ir_proxima_pagina(self):
+        if self.pagina_atual < self.total_paginas - 1:
+            self.pagina_atual += 1
+            self.filtrar_exemplares()
+
+    def ir_ultima_pagina(self):
+        self.pagina_atual = self.total_paginas - 1
+        self.filtrar_exemplares()
+
+    def alterar_itens_por_pagina(self, valor):
+        self.itens_por_pagina = int(valor)
+        self.pagina_atual = 0
+        self.filtrar_exemplares()
 
     # --------------------------------------------------
     # RECEBER LIVRO SELECIONADO
     # --------------------------------------------------
 
     def carregar_livro(self, livro):
+
+        self.btn_voltar.setVisible(True)
 
         self.livro = livro
 
@@ -197,6 +260,8 @@ class ExemplaresView(QWidget):
     def carregar_exemplares(self):
 
         self.btn_adicionar.setVisible(self.livro is not None)
+
+        self.btn_voltar.setVisible(self.livro is not None)
 
         if self.livro is None:
 
@@ -430,44 +495,59 @@ class ExemplaresView(QWidget):
                 "Verifique se ele está emprestado."
             )
 
-    # metodo pesquisa
-    def filtrar_exemplares(self):
+    def filtrar_exemplares(self, reiniciar_pagina=False):
+
+        if reiniciar_pagina:
+            self.pagina_atual = 0
 
         pesquisa = self.campo_pesquisa.text().strip().lower()
 
+        # Filtragem dos exemplares
         if self.livro is None:
-
             filtrados = [
                 e
                 for e in self.exemplares
                 if pesquisa in str(e["tombo"]).lower()
-                or pesquisa in e["livro_titulo"].lower()
+                or pesquisa in str(e["livro_titulo"]).lower()
             ]
-
         else:
-
             filtrados = [
                 e
                 for e in self.exemplares
                 if pesquisa in str(e.tombo).lower()
-                or pesquisa in e.livro_titulo.lower()
+                or pesquisa in str(e.livro_titulo).lower()
             ]
 
-        self.tabela.setRowCount(len(filtrados))
+        # Calcular paginação
+        self.total_exemplares = len(filtrados)
 
-        for linha, exemplar in enumerate(filtrados):
+        self.total_paginas = max(
+            1,
+            (self.total_exemplares + self.itens_por_pagina - 1)
+            // self.itens_por_pagina,
+        )
+
+        # Garantir que a página atual continue válida
+        if self.pagina_atual >= self.total_paginas:
+            self.pagina_atual = self.total_paginas - 1
+
+        deslocamento = self.pagina_atual * self.itens_por_pagina
+
+        pagina = filtrados[deslocamento : deslocamento + self.itens_por_pagina]
+
+        # Atualizar tabela
+        self.tabela.setRowCount(len(pagina))
+
+        for linha, exemplar in enumerate(pagina):
 
             if self.livro is None:
-
                 valores = [
                     exemplar["id"],
                     exemplar["tombo"],
                     exemplar["livro_titulo"],
                     exemplar["status"],
                 ]
-
             else:
-
                 valores = [
                     exemplar.id,
                     exemplar.tombo,
@@ -483,6 +563,20 @@ class ExemplaresView(QWidget):
                     item.setTextAlignment(Qt.AlignmentFlag.AlignCenter)
 
                 self.tabela.setItem(linha, coluna, item)
+
+        # Atualizar informações da paginação
+        self.label_paginacao.setText(
+            f"Página {self.pagina_atual + 1} de {self.total_paginas}"
+            f" | Total: {self.total_exemplares}"
+        )
+
+        # Habilitar ou desabilitar botões
+        self.btn_primeira.setEnabled(self.pagina_atual > 0)
+        self.btn_anterior.setEnabled(self.pagina_atual > 0)
+
+        self.btn_proxima.setEnabled(self.pagina_atual < self.total_paginas - 1)
+
+        self.btn_ultima.setEnabled(self.pagina_atual < self.total_paginas - 1)
 
     # Limpar Tela
     def atualizar_tela(self):

@@ -405,3 +405,46 @@ git push -u origin main
 git add .
 git commit -m "importar do bibserve"
 git push -u origin main
+
+
+Correções:
+1. No retorno da mensagem acima. preciso uma forma de copiar para a area de tranferencia, ou salvar em arquivo.
+
+2. Em Inicio->estatisticas - fazer 4 colunas de Cards e acrescentar:
+Gêneros = ?
+Tipos = ?
+
+3. Em Emprestimos -> Novo emprestimo
+o tombo não acha letras minusculas 1c149 ≠ 1C149
+se digitar errado (por exemplo: XX ou 1c149 ) e der ENTRE retorna a mensagem errada:
+Atenção: não existem leitores cadastrados
+quando encontra o livro no campo livro retorna o nome, tombo e situação, certo, mas fica muito apertado o espaço, e se o nome for gande, fica oculto, o espaço deve se adequar ao texto ocupado.
+
+3B. Se digito 1c149 ou 1C149 e dou Enter retorna a mensagem: Locaçize um exemplar disponivel pelo tombo
+mas se digito 1c149 ou 1C149 e seleciono da lista dai funciona.
+
+3C. Na mensagem de confirmação de devolução tambem o texto muito espaçoso fica oculto
+
+4. Em autores o campo nome fica muto estreito para texto longo. ex: Antonio Augusto Da Costa Faria & Edgard Luiz De Barros
+Em Editoras tambem: ex: Companhia Das Letrinhas (Companhia Das Letras)
+
+5. Em Leitores o campo Data deve ter om padrão de formatação. Oje os importados é 2017-12-11, mas aceita qualquer formato.
+eu quero na digitação e exibição: 11/12/2017
+Gêneros, Tipos e Exemplares ficaram bons!
+
+6. Na geração de etiquetas, quando o nome é longo, ocupa duas linhas e desconfigura a etiqueta. Deve ser assim:
+No Titulo (30 caracteres): A Única Esperança: Encontre O Real Sentido Da Vida -> A Única Esperança: Encontre...
+No Tombo e Autor (36 caracteres): 1C001 - Tradução De João Ferreira De Almeida -> 1C001 - Tradução De João Ferreira...
+O outros relatorios estao corretos!
+
+7. Temos que aplicar a paginação tambem em autores, leitores, editoras e exemplares
+7A. Aplicar a paginação em autores resolvido!
+7B. Aplicar a paginação em leitores resolvido!
+7C. Aplicar a paginação em editoras resolvido!
+7D. Aplicar a paginação em exemplares resolvido!
+
+Preciso de um Relatório de leitores como empréstimos atrasados: ⌛ Leitores em Atraso
+
+git add .
+git commit -m "ajustes e refatoração"
+git push -u origin main

@@ -12,6 +12,7 @@ class Emprestimo:
         livro_titulo="",
         livro_autor="",
         leitor_nome="",
+        leitor_matricula="",
         exemplar_id=None,
         tombo="",
     ):
@@ -29,6 +30,7 @@ class Emprestimo:
         self.livro_titulo = livro_titulo
         self.livro_autor = livro_autor
         self.leitor_nome = leitor_nome
+        self.leitor_matricula = leitor_matricula
 
     @property
     def ativo(self):

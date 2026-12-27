@@ -37,7 +37,7 @@ class FormularioEmprestimo(DialogoOverlay):
         self.emprestimo = None
 
         self.setWindowTitle("Novo Empréstimo")
-        self.setDialogWidth(480)
+        self.setDialogWidth(500)
 
         formulario = QFormLayout()
 
@@ -68,8 +68,13 @@ class FormularioEmprestimo(DialogoOverlay):
 
         # LIVRO LOCALIZADO
         self.label_livro = QLabel("Nenhum exemplar localizado.")
-        self.label_livro.setWordWrap(True)
 
+        self.label_livro.setWordWrap(True)
+        self.label_livro.setMinimumWidth(300)
+        self.label_livro.setTextInteractionFlags(
+            Qt.TextInteractionFlag.TextSelectableByMouse
+        )
+        #
         formulario.addRow("Livro:", self.label_livro)
 
         self.exemplar_selecionado = None
@@ -157,6 +162,11 @@ class FormularioEmprestimo(DialogoOverlay):
             | QDialogButtonBox.StandardButton.Cancel
         )
 
+        botao_salvar = botoes.button(QDialogButtonBox.StandardButton.Save)
+
+        botao_salvar.setAutoDefault(False)
+        botao_salvar.setDefault(False)
+
         botoes.accepted.connect(self.salvar)
         botoes.rejected.connect(self.reject)
 
@@ -215,23 +225,21 @@ class FormularioEmprestimo(DialogoOverlay):
 
         dialogo.exec()
 
-    # --------------------------------------------------
     # SALVAR
-    # --------------------------------------------------
-
     def salvar(self):
 
-        leitor_id = self.leitor_selecionado.id if self.leitor_selecionado else None
         exemplar = self.exemplar_selecionado
-
-        if leitor_id is None:
-
-            self.mostrar_aviso("Não existem leitores cadastrados.")
-            return
 
         if exemplar is None:
             self.mostrar_aviso("Localize um exemplar disponível pelo tombo.")
             self.campo_tombo.setFocus()
+            return
+
+        leitor_id = self.leitor_selecionado.id if self.leitor_selecionado else None
+
+        if leitor_id is None:
+            self.mostrar_aviso("Selecione um leitor para realizar o empréstimo.")
+            self.campo_leitor.setFocus()
             return
 
         data_emprestimo = self.data_emprestimo.date().toPython()
@@ -259,6 +267,8 @@ class FormularioEmprestimo(DialogoOverlay):
     def localizar_exemplar(self):
 
         tombo = self.campo_tombo.text().strip()
+
+        self.exemplar_selecionado = None
 
         if not tombo:
             self.mostrar_aviso("Informe ou leia codigo...")
@@ -300,3 +310,6 @@ class FormularioEmprestimo(DialogoOverlay):
 
         # Facilita a leitura do próximo código
         self.campo_leitor.setFocus()
+
+
+#

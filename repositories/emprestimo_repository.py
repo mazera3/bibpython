@@ -207,10 +207,7 @@ class EmprestimoRepository:
 
         return self._converter_registros(registros)
 
-    # --------------------------------------------------
     # LISTAR EMPRÉSTIMOS ATRASADOS
-    # --------------------------------------------------
-
     def listar_atrasados(self):
 
         hoje = date.today().isoformat()
@@ -229,6 +226,7 @@ class EmprestimoRepository:
                     l.titulo,
                     a.nome,
                     r.nome,
+                    r.matricula,
                     e.exemplar_id,
                     ex.tombo
 
@@ -254,7 +252,7 @@ class EmprestimoRepository:
                 (hoje,),
             ).fetchall()
 
-        return self._converter_registros(registros)
+        return self._converter_registros_atrasados(registros)
 
     # --------------------------------------------------
     # REGISTRAR DEVOLUÇÃO
@@ -328,6 +326,31 @@ class EmprestimoRepository:
                 leitor_nome=registro[8],
                 exemplar_id=registro[9],
                 tombo=registro[10],
+            )
+
+            emprestimos.append(emprestimo)
+
+        return emprestimos
+
+    def _converter_registros_atrasados(self, registros):
+
+        emprestimos = []
+
+        for registro in registros:
+
+            emprestimo = Emprestimo(
+                id=registro[0],
+                livro_id=registro[1],
+                leitor_id=registro[2],
+                data_emprestimo=registro[3],
+                data_prevista=registro[4],
+                data_devolucao=registro[5],
+                livro_titulo=registro[6],
+                livro_autor=registro[7],
+                leitor_nome=registro[8],
+                leitor_matricula=registro[9],
+                exemplar_id=registro[10],
+                tombo=registro[11],
             )
 
             emprestimos.append(emprestimo)

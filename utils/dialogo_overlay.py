@@ -141,17 +141,15 @@ class DialogoOverlay(QWidget):
 
             if event.key() in (Qt.Key.Key_Return, Qt.Key.Key_Enter):
 
-                # Formulários
-                if hasattr(self, "salvar"):
-                    self.salvar()
-                    return True
+                # Não interceptar Enter em campos de edição.
+                if watched.inherits("QLineEdit"):
+                    return False
 
                 # Caixas de mensagem
                 botoes = self.findChildren(QDialogButtonBox)
 
                 for caixa in botoes:
 
-                    # Prioridade para OK ou Sim
                     for tipo in (
                         QDialogButtonBox.StandardButton.Ok,
                         QDialogButtonBox.StandardButton.Yes,

@@ -58,7 +58,6 @@ class TiposView(QWidget):
         barra.addWidget(self.btn_novo)
         barra.addWidget(self.btn_editar)
         barra.addWidget(self.btn_excluir)
-        barra.addStretch()
         barra.addWidget(self.campo_pesquisa)
         barra.addWidget(self.btn_pesquisar)
         barra.addWidget(self.btn_atualizar)

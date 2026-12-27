@@ -15,6 +15,7 @@ from PySide6.QtWidgets import (
     QLineEdit,
     QToolButton,
     QMessageBox,
+    QComboBox,
 )
 
 from repositories.autor_repository import AutorRepository
@@ -29,6 +30,12 @@ class AutoresView(QWidget):
         super().__init__(parent)
 
         self.repository = AutorRepository()
+
+        # Controle da paginação
+        self.pagina_atual = 0
+        self.itens_por_pagina = 20
+        self.total_autores = 0
+        self.total_paginas = 1
 
         # Layout principal
         layout = QVBoxLayout(self)
@@ -114,6 +121,47 @@ class AutoresView(QWidget):
 
         layout.addWidget(self.tabela, stretch=1)
 
+        # --------------------------------------------------
+        # Paginação
+        # --------------------------------------------------
+
+        barra_paginacao = QHBoxLayout()
+
+        self.btn_primeira = QPushButton("<<")
+        self.btn_primeira.clicked.connect(self.ir_primeira_pagina)
+
+        self.btn_anterior = QPushButton("<")
+        self.btn_anterior.clicked.connect(self.ir_pagina_anterior)
+
+        self.label_pagina = QLabel("Página 1 de 1")
+
+        self.btn_proxima = QPushButton(">")
+        self.btn_proxima.clicked.connect(self.ir_proxima_pagina)
+
+        self.btn_ultima = QPushButton(">>")
+        self.btn_ultima.clicked.connect(self.ir_ultima_pagina)
+
+        self.combo_limite = QComboBox()
+        self.combo_limite.addItem("20 por página", 20)
+        self.combo_limite.addItem("25 por página", 25)
+        self.combo_limite.addItem("50 por página", 50)
+        self.combo_limite.addItem("75 por página", 75)
+        self.combo_limite.addItem("100 por página", 100)
+
+        self.combo_limite.currentIndexChanged.connect(
+            self.alterar_quantidade_por_pagina
+        )
+
+        barra_paginacao.addWidget(self.btn_primeira)
+        barra_paginacao.addWidget(self.btn_anterior)
+        barra_paginacao.addWidget(self.label_pagina)
+        barra_paginacao.addWidget(self.btn_proxima)
+        barra_paginacao.addWidget(self.btn_ultima)
+        barra_paginacao.addStretch()
+        barra_paginacao.addWidget(self.combo_limite)
+
+        layout.addLayout(barra_paginacao)
+
         self.carregar_autores()
 
     # --------------------------------------------------
@@ -122,9 +170,38 @@ class AutoresView(QWidget):
 
     def carregar_autores(self):
 
-        autores = self.repository.listar()
+        termo = self.campo_pesquisa.text().strip()
+
+        # Conta os registros
+        if termo:
+            self.total_autores = self.repository.contar_busca(termo)
+        else:
+            self.total_autores = self.repository.contar_todos()
+
+        # Calcula o total de páginas
+        self.total_paginas = max(
+            1, (self.total_autores + self.itens_por_pagina - 1) // self.itens_por_pagina
+        )
+
+        # Garante que a página atual seja válida
+        if self.pagina_atual >= self.total_paginas:
+            self.pagina_atual = self.total_paginas - 1
+
+        deslocamento = self.pagina_atual * self.itens_por_pagina
+
+        # Carrega somente os registros da página
+        if termo:
+            autores = self.repository.buscar_paginado(
+                termo, self.itens_por_pagina, deslocamento
+            )
+        else:
+            autores = self.repository.listar_paginado(
+                self.itens_por_pagina, deslocamento
+            )
 
         self.exibir_autores(autores)
+
+        self.atualizar_controles_paginacao()
 
     def exibir_autores(self, autores):
 
@@ -263,15 +340,8 @@ class AutoresView(QWidget):
 
     def pesquisar_autores(self):
 
-        termo = self.campo_pesquisa.text().strip()
-
-        if not termo:
-            self.carregar_autores()
-            return
-
-        autores = self.repository.buscar(termo)
-
-        self.exibir_autores(autores)
+        self.pagina_atual = 0
+        self.carregar_autores()
 
     def limpar_pesquisa(self):
 
@@ -358,3 +428,46 @@ class AutoresView(QWidget):
         layout.addWidget(botoes)
 
         dialogo.exec()
+
+    # Atualizar controles de paginação
+    def atualizar_controles_paginacao(self):
+
+        self.label_pagina.setText(
+            f"Página {self.pagina_atual + 1} de {self.total_paginas}"
+            f"  |  {self.total_autores} autores"
+        )
+
+        self.btn_primeira.setEnabled(self.pagina_atual > 0)
+        self.btn_anterior.setEnabled(self.pagina_atual > 0)
+
+        self.btn_proxima.setEnabled(self.pagina_atual < self.total_paginas - 1)
+
+        self.btn_ultima.setEnabled(self.pagina_atual < self.total_paginas - 1)
+
+    def ir_primeira_pagina(self):
+
+        self.pagina_atual = 0
+        self.carregar_autores()
+
+    def ir_pagina_anterior(self):
+
+        if self.pagina_atual > 0:
+            self.pagina_atual -= 1
+            self.carregar_autores()
+
+    def ir_proxima_pagina(self):
+
+        if self.pagina_atual < self.total_paginas - 1:
+            self.pagina_atual += 1
+            self.carregar_autores()
+
+    def ir_ultima_pagina(self):
+
+        self.pagina_atual = self.total_paginas - 1
+        self.carregar_autores()
+
+    def alterar_quantidade_por_pagina(self):
+
+        self.itens_por_pagina = self.combo_limite.currentData()
+        self.pagina_atual = 0
+        self.carregar_autores()

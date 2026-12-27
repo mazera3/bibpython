@@ -44,42 +44,46 @@ class JanelaRelatorios(QWidget):
         layout.addWidget(descricao)
 
         # **** Botões ****
-        linha_botoes = QHBoxLayout()
+        linha_botoes = QVBoxLayout()
+        linha_botoes.setSpacing(10)
+        linha_botoes.setAlignment(Qt.AlignmentFlag.AlignLeft)
 
         # Relatório de livros
         self.btn_exportar = QPushButton("📚 Relatório de Livros")
-        self.btn_exportar.setFixedWidth(170)
-        self.btn_exportar.setFixedHeight(38)
+        self.btn_exportar.setFixedSize(230, 38)
         self.btn_exportar.clicked.connect(self.exportar_pdf)
         linha_botoes.addWidget(self.btn_exportar)
 
         # Relatório de exemplares
         self.btn_exemplares = QPushButton("📦 Relatório de Exemplares")
-        self.btn_exemplares.setFixedWidth(190)
-        self.btn_exemplares.setFixedHeight(38)
+        self.btn_exemplares.setFixedSize(230, 38)
         self.btn_exemplares.clicked.connect(self.exportar_exemplares_pdf)
         linha_botoes.addWidget(self.btn_exemplares)
 
         # Relatório de leitores
         self.btn_leitores = QPushButton("👥 Relatório de Leitores")
-        self.btn_leitores.setFixedWidth(180)
-        self.btn_leitores.setFixedHeight(38)
+        self.btn_leitores.setFixedSize(230, 38)
         self.btn_leitores.clicked.connect(self.exportar_leitores_pdf)
         linha_botoes.addWidget(self.btn_leitores)
 
         # Histórico de empréstimos
         self.btn_historico = QPushButton("📜 Histórico de Empréstimos")
-        self.btn_historico.setFixedWidth(220)
-        self.btn_historico.setFixedHeight(38)
+        self.btn_historico.setFixedSize(230, 38)
         self.btn_historico.clicked.connect(self.exportar_historico_pdf)
         linha_botoes.addWidget(self.btn_historico)
 
+        # Leitores em atraso
+        self.btn_leitores_atraso = QPushButton("⌛ Leitores em Atraso")
+        self.btn_leitores_atraso.setFixedSize(230, 38)
+        self.btn_leitores_atraso.clicked.connect(self.exportar_leitores_atraso_pdf)
+        linha_botoes.addWidget(self.btn_leitores_atraso)
+
         # Etiquetas de tombos
         self.btn_etiquetas = QPushButton("🏷️ Etiquetas de Tombos")
-        self.btn_etiquetas.setFixedWidth(190)
-        self.btn_etiquetas.setFixedHeight(38)
+        self.btn_etiquetas.setFixedSize(230, 38)
         self.btn_etiquetas.clicked.connect(self.abrir_etiquetas)
         linha_botoes.addWidget(self.btn_etiquetas)
+
         # **********
 
         linha_botoes.addStretch()
@@ -158,6 +162,40 @@ class JanelaRelatorios(QWidget):
             RelatorioPDF.gerar_exemplares(caminho, exemplares)
 
             self.mostrar_sucesso("Relatório de exemplares gerado com sucesso!")
+
+        except Exception as erro:
+
+            QMessageBox.warning(
+                self,
+                "Erro na exportação",
+                f"Não foi possível gerar o relatório:\n{erro}",
+            )
+
+    # Exportar relatório de leitores em atraso
+    def exportar_leitores_atraso_pdf(self):
+
+        caminho, _ = QFileDialog.getSaveFileName(
+            self,
+            "Salvar relatório de leitores em atraso",
+            "relatorio_leitores_em_atraso.pdf",
+            "Arquivos PDF (*.pdf)",
+        )
+
+        if not caminho:
+            return
+
+        if not caminho.lower().endswith(".pdf"):
+            caminho += ".pdf"
+
+        try:
+
+            emprestimos_repo = EmprestimoRepository()
+
+            emprestimos = emprestimos_repo.listar_atrasados()
+
+            RelatorioPDF.gerar_leitores_em_atraso(caminho, emprestimos)
+
+            self.mostrar_sucesso("Relatório de leitores em atraso gerado com sucesso!")
 
         except Exception as erro:
 

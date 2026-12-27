@@ -14,6 +14,8 @@ from repositories.exemplar_repository import ExemplarRepository
 from repositories.autor_repository import AutorRepository
 from repositories.editora_repository import EditoraRepository
 from repositories.emprestimo_repository import EmprestimoRepository
+from repositories.genero_repository import GeneroRepository
+from repositories.tipo_repository import TipoRepository
 
 
 class InicioView(QWidget):
@@ -29,6 +31,8 @@ class InicioView(QWidget):
         self.autor_repository = AutorRepository()
         self.editora_repository = EditoraRepository()
         self.emprestimo_repository = EmprestimoRepository()
+        self.genero_repository = GeneroRepository()
+        self.tipo_repository = TipoRepository()
 
         self.cards = {}
 
@@ -58,24 +62,22 @@ class InicioView(QWidget):
         grade = QGridLayout()
         grade.setSpacing(15)
 
-        for coluna in range(3):
+        for coluna in range(4):
             grade.setColumnStretch(coluna, 1)
 
         self.criar_cartao(grade, 0, 0, "Total de Livros", "total_livros", "#2563EB")
-
         self.criar_cartao(
             grade, 0, 1, "Total de Exemplares", "total_exemplares", "#0891B2"
         )
-
         self.criar_cartao(grade, 0, 2, "Total de Autores", "total_autores", "#7C3AED")
+        self.criar_cartao(grade, 0, 3, "Total de Editoras", "total_editoras", "#D97706")
 
-        self.criar_cartao(grade, 1, 0, "Total de Editoras", "total_editoras", "#D97706")
-
-        self.criar_cartao(grade, 1, 1, "Total de Leitores", "total_leitores", "#16A34A")
-
+        self.criar_cartao(grade, 1, 0, "Total de Leitores", "total_leitores", "#16A34A")
         self.criar_cartao(
-            grade, 1, 2, "Empréstimos Ativos", "emprestimos_ativos", "#DC2626"
+            grade, 1, 1, "Empréstimos Ativos", "emprestimos_ativos", "#DC2626"
         )
+        self.criar_cartao(grade, 1, 2, "Total de Gêneros", "total_generos", "#9333EA")
+        self.criar_cartao(grade, 1, 3, "Total de Tipos", "total_tipos", "#0F766E")
 
         layout.addLayout(grade)
 
@@ -230,3 +232,7 @@ class InicioView(QWidget):
         self.cards["emprestimos_ativos"].setText(
             str(self.emprestimo_repository.contar_ativos())
         )
+
+        self.cards["total_generos"].setText(str(self.genero_repository.contar_todos()))
+
+        self.cards["total_tipos"].setText(str(self.tipo_repository.contar_todos()))

@@ -19,7 +19,7 @@ class FormularioEditora(DialogoOverlay):
 
         self.setWindowTitle("Editar Editora" if editora else "Nova Editora")
 
-        self.setDialogWidth(400)
+        self.setDialogWidth(550)
 
         layout = self.conteudo_layout
 

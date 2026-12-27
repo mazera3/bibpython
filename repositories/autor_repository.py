@@ -54,6 +54,23 @@ class AutorRepository:
 
         return [Autor(id=registro[0], nome=registro[1]) for registro in registros]
 
+    # Listar autores de forma paginada
+    def listar_paginado(self, limite, deslocamento):
+
+        with self.db.conectar() as conn:
+
+            registros = conn.execute(
+                """
+                SELECT id, nome
+                FROM autores
+                ORDER BY nome
+                LIMIT ? OFFSET ?
+                """,
+                (limite, deslocamento),
+            ).fetchall()
+
+        return [Autor(id=registro[0], nome=registro[1]) for registro in registros]
+
     # Buscar
     def buscar(self, termo):
 
@@ -70,6 +87,40 @@ class AutorRepository:
             ).fetchall()
 
         return [Autor(id=registro[0], nome=registro[1]) for registro in registros]
+
+    # Pesquisar autores de forma paginada
+    def buscar_paginado(self, termo, limite, deslocamento):
+
+        with self.db.conectar() as conn:
+
+            registros = conn.execute(
+                """
+                SELECT id, nome
+                FROM autores
+                WHERE nome LIKE ?
+                ORDER BY nome
+                LIMIT ? OFFSET ?
+                """,
+                (f"%{termo}%", limite, deslocamento),
+            ).fetchall()
+
+        return [Autor(id=registro[0], nome=registro[1]) for registro in registros]
+
+    # Contar resultados da pesquisa
+    def contar_busca(self, termo):
+
+        with self.db.conectar() as conn:
+
+            cursor = conn.execute(
+                """
+                SELECT COUNT(*)
+                FROM autores
+                WHERE nome LIKE ?
+                """,
+                (f"%{termo}%",),
+            )
+
+            return cursor.fetchone()[0]
 
     # Atualizar
     def atualizar(self, autor: Autor):

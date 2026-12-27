@@ -13,6 +13,7 @@ from repositories.editora_repository import EditoraRepository
 from repositories.leitor_repository import LeitorRepository
 from repositories.genero_repository import GeneroRepository
 from repositories.tipo_repository import TipoRepository
+from repositories.exemplar_repository import ExemplarRepository
 
 
 class ImportacaoService:
@@ -44,6 +45,7 @@ class ImportacaoService:
                 "generos",
                 "tipos",
                 "leitores",
+                "exemplares",
             ):
                 raise ValueError("Informe uma entidade válida para o CSV.")
 
@@ -156,11 +158,25 @@ class ImportacaoService:
             leitor = csv.DictReader(arquivo, delimiter=",")
 
             for linha in leitor:
-                registro = {
-                    chave.strip().lower(): valor.strip() if valor else None
-                    for chave, valor in linha.items()
-                    if chave is not None
-                }
+                registro = {}
+
+                for chave, valor in linha.items():
+
+                    if chave is None:
+                        continue
+
+                    chave = chave.strip().lower()
+
+                    if valor is None:
+                        registro[chave] = None
+                        continue
+
+                    valor = valor.strip()
+
+                    if valor.upper() in ("", "NULL", "\\N", "NONE"):
+                        registro[chave] = None
+                    else:
+                        registro[chave] = valor
 
                 if any(registro.values()):
                     dados.append(registro)
@@ -171,28 +187,41 @@ class ImportacaoService:
     def _validar_estrutura(self, dados):
         estruturas = {
             "livros": {
-                "obrigatorios": {"titulo"},
-                "opcionais": {"codigo", "isbn", "ano", "sinopse", "genero", "tipo"},
+                "obrigatorios": {"id", "titulo"},
+                "opcionais": {
+                    "isbn",
+                    "autor_id",
+                    "editora_id",
+                    "categoria_id",
+                    "tipo_id",
+                    "ano_publicacao",
+                    "codigo",
+                    "sinopse",
+                },
             },
             "autores": {
-                "obrigatorios": {"nome"},
+                "obrigatorios": {"id", "nome"},
                 "opcionais": set(),
             },
             "editoras": {
-                "obrigatorios": {"nome"},
+                "obrigatorios": {"id", "nome"},
                 "opcionais": set(),
             },
             "generos": {
-                "obrigatorios": {"nome"},
+                "obrigatorios": {"id", "nome"},
                 "opcionais": {"descricao"},
             },
             "tipos": {
-                "obrigatorios": {"nome"},
+                "obrigatorios": {"id", "nome"},
                 "opcionais": set(),
             },
             "leitores": {
                 "obrigatorios": {"nome", "matricula"},
                 "opcionais": {"data"},
+            },
+            "exemplares": {
+                "obrigatorios": {"livro_id", "tombo"},
+                "opcionais": set(),
             },
         }
 
@@ -228,12 +257,13 @@ class ImportacaoService:
     # Validar registros
     def _validar_registros(self, dados):
         campos_obrigatorios = {
-            "livros": ["titulo"],
-            "autores": ["nome"],
-            "editoras": ["nome"],
-            "generos": ["nome"],
-            "tipos": ["nome"],
+            "livros": ["id", "titulo"],
+            "autores": ["id", "nome"],
+            "editoras": ["id", "nome"],
+            "generos": ["id", "nome"],
+            "tipos": ["id", "nome"],
             "leitores": ["nome", "matricula"],
+            "exemplares": ["livro_id", "tombo"],
         }
 
         dados_validos = {}
@@ -339,6 +369,7 @@ class ImportacaoService:
             "leitores": {
                 self._normalizar_valor(leitor.matricula) for leitor in leitores
             },
+            "exemplares": set(),  # temporario
         }
 
     # Filtrar duplicatas
@@ -353,6 +384,7 @@ class ImportacaoService:
             "generos": "nome",
             "tipos": "nome",
             "leitores": "matricula",
+            "exemplares": "tombo",
         }
 
         dados_validos = {}
@@ -557,6 +589,7 @@ class ImportacaoService:
                 "tipos": 0,
                 "leitores": 0,
                 "livros": 0,
+                "exemplares": 0,
             },
             "duplicados": {
                 "autores": duplicados.get("autores", 0),
@@ -565,6 +598,7 @@ class ImportacaoService:
                 "tipos": duplicados.get("tipos", 0),
                 "leitores": duplicados.get("leitores", 0),
                 "livros": duplicados.get("livros", 0),
+                "exemplares": duplicados.get("exemplares", 0),
             },
             "erros": erros_validacao,
             "total_importados": 0,
@@ -581,6 +615,7 @@ class ImportacaoService:
             "tipos": self._importar_tipos,
             "leitores": self._importar_leitores,
             "livros": self._importar_livros,
+            "exemplares": self._importar_exemplares,
         }
 
         # 7. Ordem controlada
@@ -591,6 +626,7 @@ class ImportacaoService:
             "tipos",
             "leitores",
             "livros",
+            "exemplares",
         ]
 
         # 8. Importar entidades
@@ -804,3 +840,58 @@ class ImportacaoService:
                 resultado["erros"].append(f"Linha {numero_linha}: {erro}")
 
         return resultado
+
+    # Importar Exemplares
+    def _importar_exemplares(self, registros):
+
+        from models.exemplar import Exemplar
+        from repositories.exemplar_repository import ExemplarRepository
+
+        repository = ExemplarRepository()
+
+        resultado = {
+            "importados": 0,
+            "erros": [],
+        }
+
+        for numero_linha, registro in enumerate(registros, start=2):
+
+            try:
+                # ID do livro no BibServe
+                id_livro_origem = registro.get("livro_id")
+
+                if id_livro_origem is None or not str(id_livro_origem).strip():
+                    raise ValueError("ID original do livro não informado.")
+
+                id_livro_origem = str(id_livro_origem).strip()
+
+                # Localizar o ID correspondente no bibpython
+                livro_id = self.mapa_ids_livros.get(id_livro_origem)
+
+                if livro_id is None:
+                    raise ValueError(
+                        f"Livro de origem {id_livro_origem} não encontrado."
+                    )
+
+                tombo = registro.get("tombo")
+
+                if tombo is None or not str(tombo).strip():
+                    raise ValueError("Tombo não informado.")
+
+                exemplar = Exemplar(
+                    livro_id=livro_id,
+                    tombo=str(tombo).strip(),
+                )
+
+                repository.adicionar(exemplar)
+
+                resultado["importados"] += 1
+
+            except Exception as erro:
+
+                resultado["erros"].append(f"Linha {numero_linha}: {erro}")
+
+        return resultado
+
+
+#

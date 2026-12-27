@@ -1,5 +1,5 @@
 # services/relatorio_pdf.py
-from datetime import datetime
+from datetime import datetime, date
 from xml.sax.saxutils import escape
 
 from reportlab.lib import colors
@@ -689,6 +689,15 @@ class RelatorioPDF:
             alignment=1,
         )
 
+        # Limitar tamanho do texto
+        def limitar_texto(texto, limite):
+            texto = str(texto or "").strip()
+
+            if len(texto) > limite:
+                return texto[:limite].rstrip() + "..."
+
+            return texto
+
         for indice, exemplar in enumerate(exemplares):
 
             # Nova página a cada 33 etiquetas
@@ -710,9 +719,11 @@ class RelatorioPDF:
             )
 
             # Dados do exemplar
-            titulo = escape(str(exemplar["livro_titulo"]))
+            titulo = escape(limitar_texto(exemplar["livro_titulo"], 30))
+
             tombo = escape(str(exemplar["tombo"]))
-            autor = escape(str(exemplar["autor_nome"] or "-"))
+
+            autor = escape(limitar_texto(exemplar["autor_nome"] or "-", 36))
 
             paragrafo_titulo = Paragraph(
                 titulo,
@@ -731,8 +742,13 @@ class RelatorioPDF:
             )
 
             # Tombo e autor
+            detalhe = limitar_texto(
+                f'{exemplar["tombo"]} - {exemplar["autor_nome"] or "-"}',
+                36,
+            )
+
             paragrafo_detalhe = Paragraph(
-                f"{tombo} - {autor}",
+                escape(detalhe),
                 estilo_detalhe,
             )
 
@@ -779,3 +795,148 @@ class RelatorioPDF:
             )
 
         pdf.save()
+
+    # --------------------------------------------------
+    # PDF DE LEITORES EM ATRASO
+    # --------------------------------------------------
+
+    @staticmethod
+    def gerar_leitores_em_atraso(caminho, emprestimos):
+
+        documento = SimpleDocTemplate(
+            caminho,
+            pagesize=landscape(A4),
+            rightMargin=15 * mm,
+            leftMargin=15 * mm,
+            topMargin=15 * mm,
+            bottomMargin=15 * mm,
+        )
+
+        estilos = getSampleStyleSheet()
+
+        conteudo = []
+
+        estilo_titulo = ParagraphStyle(
+            "TituloLeitoresAtraso",
+            parent=estilos["Title"],
+            fontSize=18,
+            textColor=colors.HexColor("#1E3A8A"),
+            alignment=TA_CENTER,
+            spaceAfter=8,
+        )
+
+        estilo_celula = ParagraphStyle(
+            "CelulaLeitoresAtraso",
+            parent=estilos["Normal"],
+            fontSize=8,
+            leading=10,
+        )
+
+        conteudo.append(Paragraph("RELATÓRIO DE LEITORES EM ATRASO", estilo_titulo))
+
+        conteudo.append(
+            Paragraph(
+                f"Emitido em: {datetime.now().strftime('%d/%m/%Y às %H:%M')}",
+                estilos["Normal"],
+            )
+        )
+
+        conteudo.append(Spacer(1, 8 * mm))
+
+        total = len(emprestimos)
+
+        leitores = len(set(e.leitor_id for e in emprestimos))
+
+        conteudo.append(
+            Paragraph(
+                f"Empréstimos atrasados: <b>{total}</b> "
+                f"&nbsp;&nbsp;&nbsp; "
+                f"Leitores com pendências: <b>{leitores}</b>",
+                estilos["Normal"],
+            )
+        )
+
+        conteudo.append(Spacer(1, 6 * mm))
+
+        dados = [
+            [
+                "Leitor",
+                "Matrícula",
+                "Livro",
+                "Tombo",
+                "Empréstimo",
+                "Devolução prevista",
+                "Dias em atraso",
+            ]
+        ]
+
+        hoje = date.today()
+
+        for emprestimo in emprestimos:
+
+            data_prevista = date.fromisoformat(emprestimo.data_prevista)
+
+            dias_atraso = (hoje - data_prevista).days
+
+            dados.append(
+                [
+                    Paragraph(
+                        escape(str(emprestimo.leitor_nome)),
+                        estilo_celula,
+                    ),
+                    str(emprestimo.leitor_matricula),
+                    Paragraph(
+                        escape(str(emprestimo.livro_titulo)),
+                        estilo_celula,
+                    ),
+                    str(emprestimo.tombo or "-"),
+                    date.fromisoformat(emprestimo.data_emprestimo).strftime("%d/%m/%Y"),
+                    data_prevista.strftime("%d/%m/%Y"),
+                    str(dias_atraso),
+                ]
+            )
+
+        if not emprestimos:
+            dados.append(["-", "-", "Nenhum empréstimo atrasado", "-", "-", "-", "-"])
+
+        tabela = Table(
+            dados,
+            colWidths=[
+                45 * mm,
+                25 * mm,
+                55 * mm,
+                20 * mm,
+                30 * mm,
+                35 * mm,
+                30 * mm,
+            ],
+            repeatRows=1,
+        )
+
+        tabela.setStyle(
+            TableStyle(
+                [
+                    ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#1E3A8A")),
+                    ("TEXTCOLOR", (0, 0), (-1, 0), colors.white),
+                    ("FONTNAME", (0, 0), (-1, 0), "Helvetica-Bold"),
+                    ("FONTSIZE", (0, 0), (-1, -1), 8),
+                    ("GRID", (0, 0), (-1, -1), 0.5, colors.HexColor("#CBD5E1")),
+                    (
+                        "ROWBACKGROUNDS",
+                        (0, 1),
+                        (-1, -1),
+                        [colors.white, colors.HexColor("#F1F5F9")],
+                    ),
+                    ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
+                    ("ALIGN", (1, 0), (1, -1), "CENTER"),
+                    ("ALIGN", (3, 0), (-1, -1), "CENTER"),
+                    ("TEXTCOLOR", (6, 1), (6, -1), colors.HexColor("#DC2626")),
+                    ("FONTNAME", (6, 1), (6, -1), "Helvetica-Bold"),
+                    ("PADDING", (0, 0), (-1, -1), 6),
+                ]
+            )
+        )
+
+        conteudo.append(tabela)
+
+        documento.build(conteudo)
