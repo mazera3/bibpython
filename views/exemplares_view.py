@@ -1,5 +1,6 @@
 # views/exemplares_view.py
 from PySide6.QtCore import Qt, Signal
+from PySide6.QtGui import QColor
 from PySide6.QtWidgets import (
     QWidget,
     QVBoxLayout,
@@ -276,7 +277,7 @@ class ExemplaresView(QWidget):
             )
 
             self.label_emprestados.setText(
-                f"Emprestados: {sum(e['status'] == 'Emprestado' for e in exemplares)}"
+                f"Emprestados: {sum(e['status'] in ('Emprestado', 'Atrasado') for e in exemplares)}"
             )
 
             self.label_danificados.setText(
@@ -561,6 +562,18 @@ class ExemplaresView(QWidget):
 
                 if coluna in (0, 1, 3):
                     item.setTextAlignment(Qt.AlignmentFlag.AlignCenter)
+
+                # Cores do status
+                if coluna == 3:
+
+                    if valor == "Disponível":
+                        item.setForeground(QColor("#2563EB"))
+
+                    elif valor == "Emprestado":
+                        item.setForeground(QColor("#EA580C"))
+
+                    elif valor == "Atrasado":
+                        item.setForeground(QColor("#DC2626"))
 
                 self.tabela.setItem(linha, coluna, item)
 

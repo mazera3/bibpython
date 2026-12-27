@@ -73,7 +73,7 @@ class EmprestimosView(QWidget):
         self.combo_filtro.addItems(
             [
                 "Todos",
-                "Ativos",
+                "Disponíveis",  # Ativos
                 "Atrasados",
                 "Devolvidos",
             ]
@@ -179,7 +179,7 @@ class EmprestimosView(QWidget):
             # FILTRO POR SITUAÇÃO
             # ------------------------------------------
 
-            if filtro == "Ativos":
+            if filtro == "Disponíveis":  # Ativos
 
                 if not item.ativo or item.atrasado:
                     continue
@@ -216,10 +216,7 @@ class EmprestimosView(QWidget):
 
         self.exibir_emprestimos(emprestimos_filtrados)
 
-    # --------------------------------------------------
     # EXIBIR EMPRÉSTIMOS
-    # --------------------------------------------------
-
     def exibir_emprestimos(self, emprestimos):
 
         self.tabela.setRowCount(len(emprestimos))
@@ -267,7 +264,7 @@ class EmprestimosView(QWidget):
 
             else:
 
-                situacao = "Ativo"
+                situacao = "Disponivel"  # Ativo
                 fundo = "#DBEAFE"
                 texto = "#1E40AF"
 

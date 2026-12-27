@@ -42,7 +42,7 @@ class InicioView(QWidget):
         layout.setContentsMargins(20, 20, 20, 20)
 
         # Título principal
-        titulo = QLabel("Painel Geral da Biblioteca")
+        titulo = QLabel("Painel Geral da Biblioteca EEB F. Mazzola")
 
         titulo.setStyleSheet("""
             font-size: 24px;
@@ -74,7 +74,7 @@ class InicioView(QWidget):
 
         self.criar_cartao(grade, 1, 0, "Total de Leitores", "total_leitores", "#16A34A")
         self.criar_cartao(
-            grade, 1, 1, "Empréstimos Ativos", "emprestimos_ativos", "#DC2626"
+            grade, 1, 1, "Empréstimos Disponiveis", "emprestimos_ativos", "#DC2626"
         )
         self.criar_cartao(grade, 1, 2, "Total de Gêneros", "total_generos", "#9333EA")
         self.criar_cartao(grade, 1, 3, "Total de Tipos", "total_tipos", "#0F766E")
@@ -119,7 +119,8 @@ class InicioView(QWidget):
             "Também oferece recursos de pesquisa, relatórios, "
             "importação de dados e ferramentas de backup e restauração, "
             "proporcionando mais organização, segurança e eficiência "
-            "na administração do acervo. Duvidas: mazera3@gmail.com"
+            "na administração do acervo.\n\n"
+            "Duvidas: mazera3@gmail.com"
         )
 
         descricao.setWordWrap(True)

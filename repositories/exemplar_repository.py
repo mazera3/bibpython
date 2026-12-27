@@ -40,12 +40,25 @@ class ExemplarRepository:
                     e.id,
                     e.livro_id,
                     e.tombo,
-                    e.status,
+
+                    CASE
+                        WHEN EXISTS (
+                            SELECT 1
+                            FROM emprestimos emp
+                            WHERE emp.exemplar_id = e.id
+                            AND emp.data_devolucao IS NULL
+                            AND emp.data_prevista < date('now', 'localtime')
+                        )
+                        THEN 'Atrasado'
+                        ELSE e.status
+                    END AS status,
+
                     l.titulo
 
                 FROM exemplares e
 
-                INNER JOIN livros l ON l.id = e.livro_id
+                INNER JOIN livros l
+                    ON l.id = e.livro_id
 
                 WHERE e.livro_id = ?
 
@@ -205,7 +218,19 @@ class ExemplarRepository:
                     e.id,
                     e.livro_id,
                     e.tombo,
-                    e.status,
+
+                    CASE
+                        WHEN EXISTS (
+                            SELECT 1
+                            FROM emprestimos emp
+                            WHERE emp.exemplar_id = e.id
+                            AND emp.data_devolucao IS NULL
+                            AND emp.data_prevista < date('now', 'localtime')
+                        )
+                        THEN 'Atrasado'
+                        ELSE e.status
+                    END AS status,
+
                     l.titulo,
                     a.nome AS autor_nome,
                     ed.nome AS editora_nome

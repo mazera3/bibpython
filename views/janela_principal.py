@@ -1,6 +1,6 @@
 # views/janela_principal.py
 import sys
-
+from PySide6.QtGui import QPixmap
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
     QMainWindow,
@@ -58,9 +58,28 @@ class JanelaPrincipal(QMainWindow):
         layout_menu.setContentsMargins(12, 20, 12, 20)
         layout_menu.setSpacing(10)
 
-        titulo_menu = QLabel("📖 BIBLIOTECA")
+        titulo_menu = QLabel("📖 EEB. F. Mazzola")
         titulo_menu.setObjectName("tituloMenu")
         titulo_menu.setAlignment(Qt.AlignmentFlag.AlignCenter)
+
+        layout_menu.addWidget(titulo_menu)
+
+        # Logo da biblioteca
+        logo = QLabel()
+        logo.setAlignment(Qt.AlignmentFlag.AlignCenter)
+
+        pixmap = QPixmap("assets/logo.jpg")
+
+        logo.setPixmap(
+            pixmap.scaled(
+                120,
+                120,
+                Qt.AspectRatioMode.KeepAspectRatio,
+                Qt.TransformationMode.SmoothTransformation,
+            )
+        )
+
+        layout_menu.addWidget(logo)
 
         layout_menu.addWidget(titulo_menu)
         layout_menu.addSpacing(20)
