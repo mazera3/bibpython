@@ -1,5 +1,6 @@
 # views/janela_principal.py
 import sys
+from utils.recursos import caminho_recurso
 from PySide6.QtGui import QPixmap
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
@@ -69,6 +70,7 @@ class JanelaPrincipal(QMainWindow):
         logo.setAlignment(Qt.AlignmentFlag.AlignCenter)
 
         pixmap = QPixmap("assets/logo.jpg")
+        pixmap = QPixmap(str(caminho_recurso("assets/logo.jpg")))
 
         logo.setPixmap(
             pixmap.scaled(

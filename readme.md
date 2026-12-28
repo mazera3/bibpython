@@ -269,7 +269,7 @@ python -m tests.testar_autores_view.py
 touch tests/testar_editoras_view.py
 python -m tests.testar_editoras_view
 ```
-# Compilação
+# Compilação bibpython
 ```sh
 # ********** COMPILAÇÃO NO LINUX ********** 
 # Atualizar o arquivo de dependências
@@ -280,7 +280,7 @@ rm Biblioteca.spec
 # gerar nova compilação
 # --onedir: gera um executável pequeno acompanhado da pasta _internal.
 # -- onefile: reúne o interpretador Python, as bibliotecas e os arquivos necessários em um único executável.
-pyinstaller --noconfirm --clean --windowed --name Biblioteca --onefile --add-data "styles:styles" main.py
+pyinstaller --noconfirm --clean --windowed --name Bibpython --onefile --add-data "styles:styles" --add-data "assets:assets" main.py
 # ou
 rm -rf build dist
 pyinstaller Biblioteca.spec
@@ -292,13 +292,57 @@ pip freeze > requirements.txt
 Remove-Item -Recurse -Force .\build, .\dist
 Remove-Item -Force .\Biblioteca.spec
 # no terminal executar
-pyinstaller --clean --noconfirm --windowed --name Biblioteca --onefile --icon=biblioteca.ico --add-data "styles:styles" main.py
+pyinstaller --clean --noconfirm --windowed --name Bibpython --onefile --icon=biblioteca.ico --add-data "styles;styles" --add-data "assets;assets" main.py
 # copiar para pacote-windows
-cp dist/Biblioteca.exe pacote-windows/
+cp dist/Bibpython.exe pacote-windows/
 # Criar o script do instalador e compilar
 instalador.iss
 # usar Inno Setup para gerar instalador
 https://jrsoftware.org/inno-setup/downloads
+
+```
+# Gerar um instalador no linux
+```sh
+mkdir -p pacote-linux/DEBIAN
+mkdir -p pacote-linux/opt/bibpython
+mkdir -p pacote-linux/usr/share/applications
+# copiar arquivo gerado
+cp dist/Bibpython pacote-linux/opt/bibpython/
+nano pacote-linux/DEBIAN/control
+touch pacote-linux/usr/share/applications/bibpython.desktop
+
+mkdir -p pacote-linux/usr/share/icons/hicolor/{16x16,32x32,48x48,256x256}/apps
+
+# icones
+cp icon-16.png pacote-linux/usr/share/icons/hicolor/16x16/apps/
+mv pacote-linux/usr/share/icons/hicolor/16x16/apps/icon-16.png pacote-linux/usr/share/icons/hicolor/16x16/apps/bibpython.png
+
+cp icon-32.png pacote-linux/usr/share/icons/hicolor/32x32/apps/
+mv pacote-linux/usr/share/icons/hicolor/32x32/apps/icon-32.png pacote-linux/usr/share/icons/hicolor/32x32/apps/bibpython.png
+
+cp icon-48.png pacote-linux/usr/share/icons/hicolor/48x48/apps/
+mv pacote-linux/usr/share/icons/hicolor/48x48/apps/icon-48.png pacote-linux/usr/share/icons/hicolor/48x48/apps/bibpython.png
+
+cp icon-256.png pacote-linux/usr/share/icons/hicolor/256x256/apps/
+mv pacote-linux/usr/share/icons/hicolor/256x256/apps/icon-256.png  pacote-linux/usr/share/icons/hicolor/256x256/apps/bibpython.png
+
+# gerar arquivo .deb
+dpkg-deb --build pacote-linux bibpython_1.0.0_amd64.deb
+dpkg-deb --root-owner-group --build pacote-linux bibpython_1.0.0_amd64.deb
+
+# corrigir permissões
+find pacote-linux -type d -exec chmod 755 {} \;
+find pacote-linux -type f -exec chmod 644 {} \;
+chmod 755 pacote-linux/opt/bibpython/Bibpython
+
+convert biblioteca.png -resize 256x256 biblioteca.ico
+
+# icones para Windows
+convert biblioteca.png -resize 16x16 icon-16.png
+convert biblioteca.png -resize 32x32 icon-32.png
+convert biblioteca.png -resize 48x48 icon-48.png
+convert biblioteca.png -resize 256x256 icon-256.png
+convert icon-16.png icon-32.png icon-48.png icon-256.png biblioteca.ico
 
 ``` 
 # Evolução 4
@@ -326,45 +370,9 @@ python -m py_compile views/exemplares_view.py
 git add .
 git commit -m "novos modulos exemplares e refatoração"
 git push -u origin main
+
 ```
-# Gerar um instalador no linux
-```sh
-mkdir -p pacote-biblioteca/DEBIAN
-mkdir -p pacote-biblioteca/opt/biblioteca
-mkdir -p pacote-biblioteca/usr/share/applications
-# copiar arquivo gerado
-cp dist/Biblioteca pacote-biblioteca/opt/biblioteca/
-nano pacote-biblioteca/DEBIAN/control
-touch pacote-biblioteca/usr/share/applications/biblioteca.desktop
-
-mkdir -p pacote-biblioteca/usr/share/icons/hicolor/{16x16,32x32,48x48,256x256}/apps
-
-# icones
-cp icon-16.png pacote-biblioteca/usr/share/icons/hicolor/16x16/apps/
-mv pacote-biblioteca/usr/share/icons/hicolor/16x16/apps/icon-16.png pacote-biblioteca/usr/share/icons/hicolor/16x16/apps/biblioteca.png
-
-cp icon-32.png pacote-biblioteca/usr/share/icons/hicolor/32x32/apps/
-mv pacote-biblioteca/usr/share/icons/hicolor/32x32/apps/icon-32.png pacote-biblioteca/usr/share/icons/hicolor/32x32/apps/biblioteca.png
-
-cp icon-48.png pacote-biblioteca/usr/share/icons/hicolor/48x48/apps/
-mv pacote-biblioteca/usr/share/icons/hicolor/48x48/apps/icon-48.png pacote-biblioteca/usr/share/icons/hicolor/48x48/apps/biblioteca.png
-
-cp icon-256.png pacote-biblioteca/usr/share/icons/hicolor/256x256/apps/
-mv pacote-biblioteca/usr/share/icons/hicolor/256x256/apps/icon-256.png  pacote-biblioteca/usr/share/icons/hicolor/256x256/apps/biblioteca.png
-
-# gerar arquivo .deb
-dpkg-deb --build pacote-biblioteca biblioteca_1.0.5_amd64.deb
-
-convert biblioteca.png -resize 256x256 biblioteca.ico
-
-# icones para Windows
-convert biblioteca.png -resize 16x16 icon-16.png
-convert biblioteca.png -resize 32x32 icon-32.png
-convert biblioteca.png -resize 48x48 icon-48.png
-convert biblioteca.png -resize 256x256 icon-256.png
-convert icon-16.png icon-32.png icon-48.png icon-256.png biblioteca.ico
-```
-# Evolução 4: importação
+# Evolução 5: importação
 ```sh
 touch services/importacao_service.py
 touch views/importacao_view.py
@@ -451,4 +459,8 @@ git push -u origin main
 
 git add .
 git commit -m "logo"
+git push -u origin main
+
+git add .
+git commit -m "compilçação no linux"
 git push -u origin main

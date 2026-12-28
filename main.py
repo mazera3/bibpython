@@ -1,6 +1,6 @@
 import sys
 from pathlib import Path
-
+from utils.recursos import caminho_recurso
 from PySide6.QtWidgets import QApplication, QWidget
 from database.conexao import BancoDados
 from views.tela_autenticacao import TelaAutenticacao
@@ -10,15 +10,6 @@ from views.janela_principal import JanelaPrincipal
 app = QApplication(sys.argv)
 
 app.setQuitOnLastWindowClosed(False)
-
-
-def caminho_recurso(caminho):
-
-    if hasattr(sys, "_MEIPASS"):
-        return Path(sys._MEIPASS) / caminho
-
-    return Path(__file__).parent / caminho
-
 
 # Carregando os estilos da aplicação
 arquivo_estilo = caminho_recurso("styles/estilo.qss")
