@@ -38,15 +38,17 @@ class EditorasView(QWidget):
         layout_principal = QVBoxLayout(self)
 
         titulo = QLabel("Gerenciamento de Editoras")
-        titulo.setStyleSheet("font-size: 24px; font-weight: bold; padding: 15px;")
+        titulo.setObjectName("tituloPrincipal")
         layout_principal.addWidget(titulo)
 
         # Barra de ferramentas
         barra = QHBoxLayout()
 
         self.btn_novo = QPushButton("Nova Editora")
+        self.btn_novo.setObjectName("btnNovaEditora")
+
         self.btn_editar = QPushButton("Editar")
-        self.btn_editar.setObjectName("btnEditar")
+        self.btn_editar.setObjectName("btnEditarEditora")
 
         self.btn_excluir = QPushButton("Excluir")
         self.btn_excluir.setObjectName("btnExcluir")

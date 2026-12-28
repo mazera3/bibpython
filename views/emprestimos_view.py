@@ -39,12 +39,7 @@ class EmprestimosView(QWidget):
         # --------------------------------------------------
 
         titulo = QLabel("Gerenciamento de Empréstimos")
-
-        titulo.setStyleSheet("""
-            font-size: 24px;
-            font-weight: bold;
-            padding: 15px;
-        """)
+        titulo.setObjectName("tituloPrincipal")
 
         layout.addWidget(titulo)
 
@@ -56,15 +51,17 @@ class EmprestimosView(QWidget):
 
         # Novo empréstimo
         btn_novo = QPushButton("Novo Empréstimo")
+        btn_novo.setObjectName("btnNovoEmprestimo")
         btn_novo.clicked.connect(self.novo_emprestimo)
 
         # Registrar devolução
         self.btn_devolucao = QPushButton("Registrar Devolução")
+        self.btn_devolucao.setObjectName("btnDevolucao")
         self.btn_devolucao.clicked.connect(self.registrar_devolucao)
 
         # Excluir devolvidos
         btn_excluir_devolvidos = QPushButton("Excluir Devolvidos")
-        btn_excluir_devolvidos.setObjectName("btnExcluir")
+        btn_excluir_devolvidos.setObjectName("btnExcluirDevolvidos")
         btn_excluir_devolvidos.clicked.connect(self.excluir_devolvidos)
 
         # Filtro

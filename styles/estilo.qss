@@ -23,6 +23,11 @@ QPushButton:pressed {
 
 QPushButton#btnExcluir {
     background-color: #DC2626;
+    color: white;
+    font-size: 15px;
+    font-weight: bold;
+    border-radius: 5px;
+    padding: 6px;
 }
 
 QPushButton#btnExcluir:hover {
@@ -80,16 +85,16 @@ QPushButton#btnAdicionarExemplares:pressed {
 /* Botão exemplares */
 
 QPushButton#btnExemplares {
-    background-color: #23b318;
+    background-color: #008000;
     color: white;
 }
 
 QPushButton#btnExemplares:hover {
-    background-color: #63cb57;
+    background-color: #005b00;
 }
 
 QPushButton#btnExemplares:pressed {
-    background-color: #656966;
+    background-color: #06402B;
 }
 
 /* Botão voltar */
@@ -185,4 +190,456 @@ QPushButton#btnMenu:checked {
 /* Fundo da barra superior */
 QMainWindow {
     background-color: #e6efed;
+}
+
+/* TELA INICIAL */
+
+/* Título principal */
+QLabel#tituloInicio {
+    font-size: 28px;
+    font-weight: bold;
+    color: #1E293B;
+    padding: 5px;
+}
+
+/* Títulos das seções */
+QLabel#tituloSecao {
+    font-size: 20px;
+    font-weight: bold;
+    color: #334155;
+    padding: 5px;
+}
+
+/* Cartões de estatísticas */
+QFrame#cartaoEstatistica {
+    background-color: #2563EB;
+    border-radius: 10px;
+}
+
+/* Título dos cartões */
+QLabel#tituloCartao {
+    color: white;
+    font-size: 16px;
+    font-weight: bold;
+    border: none;
+}
+
+/* Valores dos cartões */
+QLabel#valorCartao {
+    color: white;
+    font-size: 34px;
+    font-weight: bold;
+    border: none;
+}
+
+/* Painel sobre o sistema */
+QFrame#painelSobre {
+    background-color: #FFFFFF;
+    border: 1px solid #E2E8F0;
+    border-radius: 10px;
+}
+
+QLabel#tituloDescricao {
+    font-size: 21px;
+    font-weight: bold;
+    color: #1E293B;
+    border: none;
+}
+
+QLabel#textoDescricao {
+    font-size: 16px;
+    color: #475569;
+    border: none;
+}
+
+/* ========================================
+   GERENCIAMENTO DE EXEMPLARES
+======================================== */
+
+/* Título principal */
+QLabel#tituloExemplares {
+    font-size: 28px;
+    font-weight: bold;
+    padding: 15px;
+}
+
+/* Identificação do livro */
+QLabel#labelLivroExemplar {
+    font-size: 18px;
+    font-weight: bold;
+    padding: 8px;
+}
+
+/* Estatísticas */
+QLabel#estatisticaExemplar {
+    font-size: 16px;
+    font-weight: bold;
+    padding: 15px;
+    border: 1px solid #D1D5DB;
+    border-radius: 6px;
+}
+
+/* Paginação */
+QLabel#labelPaginacaoExemplares {
+    font-size: 14px;
+    font-weight: bold;
+}
+
+QPushButton#btnEditarExemplar {
+    background-color: #D97706;
+    color: white;
+    font-weight: bold;
+    border: none;
+    border-radius: 5px;
+    padding: 8px 14px;
+}
+
+QPushButton#btnEditarExemplar:hover {
+    background-color: #B45309;
+}
+
+/* ========================================
+   TELA DE RELATÓRIOS
+======================================== */
+
+/* Título */
+QLabel#tituloRelatorios {
+    font-size: 28px;
+    font-weight: bold;
+    padding: 10px;
+}
+
+/* Descrição */
+QLabel#descricaoRelatorios {
+    font-size: 16px;
+    padding: 5px 10px;
+}
+
+/* Botões de relatórios */
+QPushButton#btnRelatorioLivros,
+QPushButton#btnRelatorioExemplares,
+QPushButton#btnRelatorioLeitores,
+QPushButton#btnRelatorioHistorico,
+QPushButton#btnRelatorioAtrasos,
+QPushButton#btnRelatorioEtiquetas {
+    font-size: 15px;
+    font-weight: bold;
+    border-radius: 5px;
+    padding: 6px;
+}
+
+/* ========================================
+   TELA SISTEMA
+======================================== */
+
+/* Título principal */
+QLabel#tituloSistema {
+    font-size: 28px;
+    font-weight: bold;
+    padding: 10px;
+}
+
+/* Descrição */
+QLabel#descricaoSistema {
+    font-size: 16px;
+}
+
+/* Grupos de configurações */
+QGroupBox#grupoSistema {
+    margin-top: 12px;
+    padding-top: 12px;
+    font-weight: bold;
+}
+
+QGroupBox#grupoSistema {
+    margin-top: 12px;
+    padding-top: 12px;
+    font-weight: bold;
+}
+
+/* Título Backup */
+QLabel#tituloBackup {
+    font-size: 20px;
+    font-weight: bold;
+    padding-top: 10px;
+}
+
+/* Importação de dados */
+
+QLabel#tituloImportacao {
+    font-size: 28px;
+    font-weight: bold;
+    padding: 10px;
+}
+
+QLabel#descricaoImportacao {
+    font-size: 16px;
+}
+
+QGroupBox#grupoImportacao {
+    font-weight: bold;
+    margin-top: 10px;
+    padding-top: 10px;
+}
+
+QLabel#resultadoImportacao {
+    font-size: 14px;
+}
+
+QPushButton#btnImportarDados {
+    background-color: #D97706;
+    color: white;
+    font-size: 15px;
+    font-weight: bold;
+    border-radius: 5px;
+    padding: 6px;
+}
+
+/* EMPRESTIMOS */
+
+QPushButton#btnNovoEmprestimo {
+    background-color: #00a7cc;
+    color: white;
+    font-size: 15px;
+    font-weight: bold;
+    border-radius: 5px;
+    padding: 6px;
+}
+
+QPushButton#btnNovoEmprestimo:hover {
+    background-color: #008b8b;
+}
+
+QPushButton#btnNovoEmprestimo:pressed {
+    background-color: #03262b;
+}
+
+
+QPushButton#btnDevolucao {
+    background-color: #0b7f2c;
+    color: white;
+    font-size: 15px;
+    font-weight: bold;
+    border-radius: 5px;
+    padding: 6px;
+}
+
+QPushButton#btnDevolucao:hover {
+    background-color: #07561e;
+}
+
+QPushButton#btnDevolucao:pressed {
+    background-color: #064217;
+}
+
+
+QPushButton#btnExcluirDevolvidos {
+    background-color: #ab1111;
+    color: white;
+    font-size: 15px;
+    font-weight: bold;
+    border-radius: 5px;
+    padding: 6px;
+}
+
+QPushButton#btnExcluirDevolvidos:hover {
+    background-color: #610e0e;
+}
+
+QPushButton#btnExcluirDevolvidos:pressed {
+    background-color: #7b1616;
+}
+
+/* Tela Editora */
+
+QPushButton#btnNovaEditora {
+    background-color: #00a7cc;
+    color: white;
+    font-size: 15px;
+    font-weight: bold;
+    border-radius: 5px;
+    padding: 6px;
+}
+
+QPushButton#btnNovaEditora:hover {
+    background-color: #008b8b;
+}
+
+QPushButton#btnNovaEditora:pressed {
+    background-color: #016363;
+}
+
+
+QPushButton#btnEditarEditora {
+    background-color: #FFC107;
+    color: white;
+    font-size: 15px;
+    font-weight: bold;
+    border-radius: 5px;
+    padding: 6px;
+}
+
+QPushButton#btnEditarEditora:hover {
+    background-color: #E0A800;
+}
+
+QPushButton#btnEditarEditora:pressed {
+    background-color: #C69500;
+}
+
+/* Tela Autores */
+
+QPushButton#btnNovoAutor {
+    background-color: #00a7cc;
+    color: white;
+    font-size: 15px;
+    font-weight: bold;
+    border-radius: 5px;
+    padding: 6px;
+}
+
+QPushButton#btnNovoAutor:hover {
+    background-color: #008b8b;
+}
+
+QPushButton#btnNovoAutor:pressed {
+    background-color: #016363;
+}
+
+
+QPushButton#btnEditarAutor {
+    background-color: #FFC107;
+    color: white;
+    font-size: 15px;
+    font-weight: bold;
+    border-radius: 5px;
+    padding: 6px;
+}
+
+QPushButton#btnEditarAutor:hover {
+    background-color: #E0A800;
+}
+
+QPushButton#btnEditarAutor:pressed {
+    background-color: #C69500;
+}
+
+/* Tela Gênero */
+
+QPushButton#btnNovoGenero {
+    background-color: #00a7cc;
+    color: white;
+    font-size: 15px;
+    font-weight: bold;
+    border-radius: 5px;
+    padding: 6px;
+}
+
+QPushButton#btnNovoGenero:hover {
+    background-color: #008b8b;
+}
+
+QPushButton#btnNovoGenero:pressed {
+    background-color: #016363;
+}
+
+
+QPushButton#btnEditarGenero {
+    background-color: #FFC107;
+    color: white;
+    font-size: 15px;
+    font-weight: bold;
+    border-radius: 5px;
+    padding: 6px;
+}
+
+QPushButton#btnEditarGenero:hover {
+    background-color: #E0A800;
+}
+
+QPushButton#btnEditarGenero:pressed {
+    background-color: #C69500;
+}
+
+/* Tela Tipos */
+
+QPushButton#btnNovoTipo {
+    background-color: #00a7cc;
+    color: white;
+    font-size: 15px;
+    font-weight: bold;
+    border-radius: 5px;
+    padding: 6px;
+}
+
+QPushButton#btnNovoTipo:hover {
+    background-color: #008b8b;
+}
+
+QPushButton#btnNovoTipo:pressed {
+    background-color: #016363;
+}
+
+
+QPushButton#btnEditarTipo {
+    background-color: #FFC107;
+    color: white;
+    font-size: 15px;
+    font-weight: bold;
+    border-radius: 5px;
+    padding: 6px;
+}
+
+QPushButton#btnEditarTipo:hover {
+    background-color: #E0A800;
+}
+
+QPushButton#btnEditarTipo:pressed {
+    background-color: #C69500;
+}
+
+/* Tela Livros */
+
+QPushButton#btnNovoLivro {
+    background-color: #00a7cc;
+    color: white;
+    font-size: 15px;
+    font-weight: bold;
+    border-radius: 5px;
+    padding: 6px;
+}
+
+QPushButton#btnNovoLivro:hover {
+    background-color: #008b8b;
+}
+
+QPushButton#btnNovoLivro:pressed {
+    background-color: #016363;
+}
+
+
+QPushButton#btnEditarLivro {
+    background-color: #FFC107;
+    color: white;
+    font-size: 15px;
+    font-weight: bold;
+    border-radius: 5px;
+    padding: 6px;
+}
+
+QPushButton#btnEditarLivro:hover {
+    background-color: #E0A800;
+}
+
+QPushButton#btnEditarLivro:pressed {
+    background-color: #C69500;
+}
+
+/* Títulos */
+QLabel#tituloPrincipal {
+    font-size: 24px;
+    font-weight: bold;
+    padding: 15px;
+    color: #1E293B;
+    padding: 5px;
 }

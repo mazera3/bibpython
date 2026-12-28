@@ -6,6 +6,8 @@ from PySide6.QtWidgets import (
     QDialogButtonBox,
     QLabel,
 )
+from PySide6.QtGui import QRegularExpressionValidator
+from PySide6.QtCore import QRegularExpression
 
 from models.leitor import Leitor
 from utils.dialogo_overlay import DialogoOverlay
@@ -42,11 +44,19 @@ class FormularioLeitor(DialogoOverlay):
 
         # Telefone
         self.campo_telefone = QLineEdit()
+        self.campo_telefone.setInputMask("(00) 00000-0000;_")
         self.campo_telefone.setPlaceholderText("(00) 00000-0000")
 
         # E-mail
         self.campo_email = QLineEdit()
         self.campo_email.setPlaceholderText("email@exemplo.com")
+
+        validador_email = QRegularExpressionValidator(
+            QRegularExpression(r"^[\w.!#$%&'*+/=?^`{|}~-]+@[\w-]+(?:\.[\w-]+)+$"),
+            self.campo_email,
+        )
+
+        self.campo_email.setValidator(validador_email)
 
         # Tipo de leitor
         self.combo_tipo_leitor = QComboBox()
@@ -54,7 +64,7 @@ class FormularioLeitor(DialogoOverlay):
 
         # Data
         self.campo_data = QLineEdit()
-        self.campo_data.setInputMask("00/00/0000;_")
+        self.campo_data.setInputMask("99/99/9999;_")
         self.campo_data.setPlaceholderText("DD/MM/AAAA")
 
         formulario.addRow("Nome:", self.campo_nome)
@@ -142,7 +152,7 @@ class FormularioLeitor(DialogoOverlay):
 
         data = ""
 
-        if data_digitada:
+        if data_digitada.replace("/", ""):
             try:
                 data = datetime.strptime(data_digitada, "%d/%m/%Y").strftime("%Y-%m-%d")
 
@@ -152,7 +162,16 @@ class FormularioLeitor(DialogoOverlay):
                 return
 
         # Telefone
-        telefone = self.campo_telefone.text().strip()
+        telefone_digitado = self.campo_telefone.text()
+
+        import re
+
+        telefone = re.sub(r"\D", "", telefone_digitado)
+
+        if telefone:
+            telefone = telefone_digitado
+        else:
+            telefone = ""
 
         # E-mail
         email = self.campo_email.text().strip()
@@ -172,8 +191,6 @@ class FormularioLeitor(DialogoOverlay):
 
         # Validar e-mail
         if email:
-            import re
-
             padrao_email = r"^[\w.+-]+@[\w-]+(?:\.[\w-]+)+$"
 
             if not re.match(padrao_email, email):
@@ -183,8 +200,6 @@ class FormularioLeitor(DialogoOverlay):
 
         # Validar telefone
         if telefone:
-            import re
-
             numeros = re.sub(r"\D", "", telefone)
 
             if len(numeros) not in (10, 11):

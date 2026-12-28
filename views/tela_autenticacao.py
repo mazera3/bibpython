@@ -43,7 +43,7 @@ class TelaAutenticacao(DialogoOverlay):
 
         layout = self.conteudo_layout
 
-        titulo = QLabel("BIBLIOTECA")
+        titulo = QLabel("BIBLIOTECA EEB. F. MAZZOLA")
         titulo.setAlignment(Qt.AlignmentFlag.AlignCenter)
         titulo.setObjectName("tituloAutenticacao")
 

@@ -43,12 +43,7 @@ class LivrosView(QWidget):
 
         # Título
         titulo = QLabel("Gerenciamento de Livros")
-
-        titulo.setStyleSheet("""
-            font-size: 24px;
-            font-weight: bold;
-            padding: 15px;
-        """)
+        titulo.setObjectName("tituloPrincipal")
 
         layout.addWidget(titulo)
 
@@ -57,11 +52,12 @@ class LivrosView(QWidget):
 
         # Botão Novo Livro
         btn_novo = QPushButton("Novo Livro")
+        btn_novo.setObjectName("btnNovoLivro")
         btn_novo.clicked.connect(self.novo_livro)
 
         # Botão Editar
         btn_editar = QPushButton("Editar")
-        btn_editar.setObjectName("btnEditar")
+        btn_editar.setObjectName("btnEditarLivro")
         btn_editar.clicked.connect(self.editar_livro)
 
         # Botão Gerenciar exemplares

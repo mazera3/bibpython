@@ -40,12 +40,7 @@ class LeitoresView(QWidget):
 
         # Título
         titulo = QLabel("Gerenciamento de Leitores")
-
-        titulo.setStyleSheet("""
-            font-size: 24px;
-            font-weight: bold;
-            padding: 15px;
-        """)
+        titulo.setObjectName("tituloPrincipal")
 
         layout.addWidget(titulo)
 

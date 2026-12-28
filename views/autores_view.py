@@ -43,12 +43,7 @@ class AutoresView(QWidget):
 
         # Título
         titulo = QLabel("Gerenciamento de Autores")
-
-        titulo.setStyleSheet("""
-            font-size: 24px;
-            font-weight: bold;
-            padding: 15px;
-        """)
+        titulo.setObjectName("tituloPrincipal")
 
         layout.addWidget(titulo)
 
@@ -57,11 +52,12 @@ class AutoresView(QWidget):
 
         # Novo
         btn_novo = QPushButton("Novo Autor")
+        btn_novo.setObjectName("btnNovoAutor")
         btn_novo.clicked.connect(self.novo_autor)
 
         # Editar
         btn_editar = QPushButton("Editar")
-        btn_editar.setObjectName("btnEditar")
+        btn_editar.setObjectName("btnEditarAutor")
         btn_editar.clicked.connect(self.editar_autor)
 
         # Excluir

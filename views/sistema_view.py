@@ -37,17 +37,14 @@ class SistemaView(QWidget):
         layout.setSpacing(20)
 
         titulo = QLabel("⚒️ Sistema")
-        titulo.setStyleSheet("""
-            font-size: 24px;
-            font-weight: bold;
-            padding: 10px;
-        """)
+        titulo.setObjectName("tituloSistema")
 
         layout.addWidget(titulo)
 
         descricao = QLabel(
             "Gerenciamento de segurança e manutenção dos dados da biblioteca."
         )
+        descricao.setObjectName("descricaoSistema")
         layout.addWidget(descricao)
 
         # --------------------------------------------------
@@ -55,20 +52,7 @@ class SistemaView(QWidget):
         # --------------------------------------------------
 
         grupo_seguranca = QGroupBox("🔐 Segurança")
-        grupo_seguranca.setStyleSheet("""
-                    QGroupBox {
-                        margin-top: 12px;
-                        padding-top: 12px;
-                        font-weight: bold;
-                    }
-        
-                    QGroupBox::title {
-                        subcontrol-origin: margin;
-                        subcontrol-position: top left;
-                        left: 12px;
-                        padding: 0 6px;
-                    }
-                """)
+        grupo_seguranca.setObjectName("grupoSistema")
 
         layout_seguranca = QHBoxLayout(grupo_seguranca)
 
@@ -90,20 +74,7 @@ class SistemaView(QWidget):
         # --------------------------------------------------
 
         grupo_configuracoes = QGroupBox("⚙️ Configurações de Empréstimos")
-        grupo_configuracoes.setStyleSheet("""
-            QGroupBox {
-                margin-top: 12px;
-                padding-top: 12px;
-                font-weight: bold;
-            }
-
-            QGroupBox::title {
-                subcontrol-origin: margin;
-                subcontrol-position: top left;
-                left: 12px;
-                padding: 0 6px;
-            }
-        """)
+        grupo_configuracoes.setObjectName("grupoSistema")
 
         layout_configuracoes = QHBoxLayout(grupo_configuracoes)
 
@@ -118,6 +89,7 @@ class SistemaView(QWidget):
         self.spin_prazo_emprestimo.setValue(prazo)
 
         self.btn_salvar_configuracoes = QPushButton("💾 Salvar")
+        self.btn_salvar_configuracoes.setObjectName("btnSalvarConfiguracoes")
         self.btn_salvar_configuracoes.setFixedWidth(130)
 
         self.btn_salvar_configuracoes.clicked.connect(self.salvar_configuracoes)
@@ -139,18 +111,14 @@ class SistemaView(QWidget):
 
         # Área de operações
         titulo_backup = QLabel("📤 Backup e restauração")
-
-        titulo_backup.setStyleSheet("""
-            font-size: 18px;
-            font-weight: bold;  
-            padding-top: 10px;
-        """)
+        titulo_backup.setObjectName("tituloBackup")
 
         layout.addWidget(titulo_backup)
 
         linha_botoes = QHBoxLayout()
 
         self.btn_backup = QPushButton("💾 Fazer Backup")
+        self.btn_backup.setObjectName("btnFazerBackup")
         self.btn_backup.clicked.connect(self.fazer_backup)
 
         self.btn_restaurar = QPushButton("📂 Restaurar Backup")

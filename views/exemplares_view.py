@@ -58,21 +58,12 @@ class ExemplaresView(QWidget):
         # --------------------------------------------------
 
         titulo = QLabel("Gerenciamento de Exemplares")
-
-        titulo.setStyleSheet("""
-            font-size: 24px;
-            font-weight: bold;
-            padding: 15px;
-        """)
+        titulo.setObjectName("tituloExemplares")
 
         layout.addWidget(titulo)
 
         self.label_livro = QLabel("Nenhum livro selecionado")
-        self.label_livro.setStyleSheet("""
-            font-size: 16px;
-            font-weight: bold;
-            padding: 8px;
-        """)
+        self.label_livro.setObjectName("labelLivroExemplar")
 
         layout.addWidget(self.label_livro)
 
@@ -95,16 +86,7 @@ class ExemplaresView(QWidget):
         ):
 
             label.setAlignment(Qt.AlignmentFlag.AlignCenter)
-
-            label.setStyleSheet("""
-                QLabel {
-                    font-size: 14px;
-                    font-weight: bold;
-                    padding: 15px;
-                    border: 1px solid #d1d5db;
-                    border-radius: 6px;
-                }
-            """)
+            label.setObjectName("estatisticaExemplar")
 
             layout_estatisticas.addWidget(label)
 
@@ -123,13 +105,18 @@ class ExemplaresView(QWidget):
         self.campo_pesquisa.textChanged.connect(
             lambda: self.filtrar_exemplares(reiniciar_pagina=True)
         )
-        # ****************
+        # ******* BOTÕES *********
 
         self.btn_adicionar = QPushButton("Adicionar exemplares")
         self.btn_adicionar.setObjectName("btnAdicionarExemplares")
         self.btn_adicionar.clicked.connect(self.adicionar_exemplares)
 
+        self.btn_editar = QPushButton("Editar tombo")
+        self.btn_editar.setObjectName("btnEditarExemplar")
+        self.btn_editar.clicked.connect(self.editar_tombo)
+
         self.btn_atualizar = QPushButton("Atualizar")
+        self.btn_atualizar.setObjectName("btnAtualizarExemplares")
         self.btn_atualizar.clicked.connect(self.atualizar_tela)
 
         self.btn_excluir = QPushButton("Excluir exemplar")
@@ -143,6 +130,7 @@ class ExemplaresView(QWidget):
         barra.addWidget(self.btn_voltar)
         barra.addWidget(self.campo_pesquisa)
         barra.addWidget(self.btn_adicionar)
+        barra.addWidget(self.btn_editar)
         barra.addWidget(self.btn_atualizar)
         barra.addWidget(self.btn_excluir)
 
@@ -190,6 +178,7 @@ class ExemplaresView(QWidget):
         self.btn_anterior = QPushButton("<")
 
         self.label_paginacao = QLabel("Página 1 de 1")
+        self.label_paginacao.setObjectName("labelPaginacaoExemplares")
 
         self.btn_proxima = QPushButton(">")
         self.btn_ultima = QPushButton(">>")
@@ -272,6 +261,8 @@ class ExemplaresView(QWidget):
         self.btn_adicionar.setVisible(self.livro is not None)
 
         self.btn_voltar.setVisible(self.livro is not None)
+
+        self.btn_editar.setVisible(self.livro is None)
 
         if self.livro is None:
 
@@ -611,3 +602,77 @@ class ExemplaresView(QWidget):
         self.campo_pesquisa.clear()
 
         self.carregar_exemplares()
+
+    # Editar Tombo
+    def editar_tombo(self):
+
+        linha = self.tabela.currentRow()
+
+        if linha < 0:
+            self.mostrar_aviso("Selecione um exemplar para editar.")
+            return
+
+        exemplar_id = int(self.tabela.item(linha, 0).text())
+        tombo_atual = self.tabela.item(linha, 1).text()
+
+        dialogo = DialogoOverlay(self)
+
+        dialogo.setWindowTitle("Editar tombo")
+        dialogo.setDialogWidth(400)
+
+        mensagem = QLabel("Informe o novo número de tombo:")
+        mensagem.setAlignment(Qt.AlignmentFlag.AlignCenter)
+
+        campo_tombo = QLineEdit()
+        campo_tombo.setText(tombo_atual)
+        campo_tombo.selectAll()
+        campo_tombo.setPlaceholderText("Digite o novo tombo")
+
+        dialogo.conteudo_layout.addWidget(mensagem)
+        dialogo.conteudo_layout.addWidget(campo_tombo)
+
+        botoes = QDialogButtonBox(
+            QDialogButtonBox.StandardButton.Save
+            | QDialogButtonBox.StandardButton.Cancel
+        )
+
+        botoes.button(QDialogButtonBox.StandardButton.Save).clicked.connect(
+            dialogo.accept
+        )
+
+        botoes.button(QDialogButtonBox.StandardButton.Cancel).clicked.connect(
+            dialogo.reject
+        )
+
+        dialogo.conteudo_layout.addWidget(botoes)
+
+        campo_tombo.setFocus()
+
+        if dialogo.exec() != DialogoOverlay.Accepted:
+            return
+
+        novo_tombo = campo_tombo.text().strip()
+
+        if not novo_tombo:
+            self.mostrar_aviso("Informe um número de tombo.")
+            return
+
+        if novo_tombo == tombo_atual:
+            return
+
+        resultado = self.repository.atualizar_tombo(
+            exemplar_id,
+            novo_tombo,
+        )
+
+        if resultado:
+
+            self.carregar_exemplares()
+
+            self.mostrar_sucesso(f"Tombo alterado de {tombo_atual} para {novo_tombo}!")
+
+        else:
+
+            self.mostrar_aviso(
+                f"O tombo {novo_tombo} já está cadastrado em outro exemplar."
+            )

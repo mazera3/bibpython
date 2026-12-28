@@ -47,12 +47,7 @@ class ImportacaoView(QWidget):
 
         # Título
         titulo = QLabel("📥 Importação de Dados")
-
-        titulo.setStyleSheet("""
-            font-size: 24px;
-            font-weight: bold;
-            padding: 10px;
-        """)
+        titulo.setObjectName("tituloImportacao")
 
         layout.addWidget(titulo)
 
@@ -61,13 +56,14 @@ class ImportacaoView(QWidget):
             "gêneros, tipos e leitores a partir de planilhas "
             "ou arquivos CSV."
         )
-
+        descricao.setObjectName("descricaoImportacao")
         descricao.setWordWrap(True)
 
         layout.addWidget(descricao)
 
         # Formato
         grupo_formato = QGroupBox("Formato dos arquivos")
+        grupo_formato.setObjectName("grupoImportacao")
 
         layout_formato = QVBoxLayout(grupo_formato)
 
@@ -89,6 +85,7 @@ class ImportacaoView(QWidget):
 
         # Área de seleção
         self.area_arquivos = QGroupBox("Selecionar arquivos")
+        self.area_arquivos.setObjectName("grupoImportacao")
         self.area_arquivos.setMaximumWidth(500)
 
         self.layout_arquivos = QVBoxLayout(self.area_arquivos)
@@ -97,6 +94,7 @@ class ImportacaoView(QWidget):
 
         # Resultado
         self.resultado = QLabel("Nenhuma importação realizada.")
+        self.resultado.setObjectName("resultadoImportacao")
 
         self.resultado.setWordWrap(True)
 
@@ -110,6 +108,7 @@ class ImportacaoView(QWidget):
         linha_botoes = QHBoxLayout()
 
         self.btn_importar = QPushButton("Importar Dados")
+        self.btn_importar.setObjectName("btnImportarDados")
         self.btn_importar.setFixedWidth(150)
         self.btn_importar.setEnabled(False)
         self.btn_importar.clicked.connect(self.executar_importacao)

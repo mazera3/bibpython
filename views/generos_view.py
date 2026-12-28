@@ -31,16 +31,17 @@ class GenerosView(QWidget):
 
         # Título
         titulo = QLabel("Gerenciamento de Gêneros")
-        titulo.setStyleSheet("font-size: 24px; font-weight: bold; padding: 15px;")
+        titulo.setObjectName("tituloPrincipal")
         layout_principal.addWidget(titulo)
 
         # Barra de ferramentas
         barra = QHBoxLayout()
 
         self.btn_novo = QPushButton("Novo Gênero")
+        self.btn_novo.setObjectName("btnNovoGenero")
 
         self.btn_editar = QPushButton("Editar")
-        self.btn_editar.setObjectName("btnEditar")
+        self.btn_editar.setObjectName("btnEditarGenero")
 
         self.btn_excluir = QPushButton("Excluir")
         self.btn_excluir.setObjectName("btnExcluir")

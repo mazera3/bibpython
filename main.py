@@ -24,7 +24,7 @@ banco = BancoDados()
 
 # Criando a janela hospedeira do overlay
 hospedeiro = QWidget()
-hospedeiro.setWindowTitle("Biblioteca")
+hospedeiro.setWindowTitle("Biblioteca EEB. F. Mazzola")
 hospedeiro.showMaximized()
 
 # Exibindo a autenticação centralizada

@@ -43,13 +43,7 @@ class InicioView(QWidget):
 
         # Título principal
         titulo = QLabel("Painel Geral da Biblioteca EEB F. Mazzola")
-
-        titulo.setStyleSheet("""
-            font-size: 24px;
-            font-weight: bold;
-            color: #1E293B;
-            padding: 5px;
-        """)
+        titulo.setObjectName("tituloInicio")
 
         layout.addWidget(titulo)
 
@@ -65,19 +59,27 @@ class InicioView(QWidget):
         for coluna in range(4):
             grade.setColumnStretch(coluna, 1)
 
-        self.criar_cartao(grade, 0, 0, "Total de Livros", "total_livros", "#2563EB")
+        self.criar_cartao(grade, 0, 0, "📚 Total de Livros", "total_livros", "#2563EB")
         self.criar_cartao(
-            grade, 0, 1, "Total de Exemplares", "total_exemplares", "#0891B2"
+            grade, 0, 1, "📕 Total de Exemplares", "total_exemplares", "#0891B2"
         )
-        self.criar_cartao(grade, 0, 2, "Total de Autores", "total_autores", "#7C3AED")
-        self.criar_cartao(grade, 0, 3, "Total de Editoras", "total_editoras", "#D97706")
+        self.criar_cartao(
+            grade, 0, 2, "👤 Total de Autores", "total_autores", "#7C3AED"
+        )
+        self.criar_cartao(
+            grade, 0, 3, "📝 Total de Editoras", "total_editoras", "#D97706"
+        )
 
-        self.criar_cartao(grade, 1, 0, "Total de Leitores", "total_leitores", "#16A34A")
         self.criar_cartao(
-            grade, 1, 1, "Empréstimos Disponiveis", "emprestimos_ativos", "#DC2626"
+            grade, 1, 0, "👥 Total de Leitores", "total_leitores", "#16A34A"
         )
-        self.criar_cartao(grade, 1, 2, "Total de Gêneros", "total_generos", "#9333EA")
-        self.criar_cartao(grade, 1, 3, "Total de Tipos", "total_tipos", "#0F766E")
+        self.criar_cartao(
+            grade, 1, 1, "💰 Empréstimos Disponiveis", "emprestimos_ativos", "#DC2626"
+        )
+        self.criar_cartao(
+            grade, 1, 2, "🏷️ Total de Gêneros", "total_generos", "#9333EA"
+        )
+        self.criar_cartao(grade, 1, 3, "📋 Total de Tipos", "total_tipos", "#0F766E")
 
         layout.addLayout(grade)
 
@@ -88,27 +90,14 @@ class InicioView(QWidget):
         layout.addWidget(self.criar_titulo_secao("Sobre o Sistema"))
 
         painel = QFrame()
-
-        painel.setStyleSheet("""
-            QFrame {
-                background-color: #FFFFFF;
-                border: 1px solid #E2E8F0;
-                border-radius: 10px;
-            }
-        """)
+        painel.setObjectName("painelSobre")
 
         painel_layout = QVBoxLayout(painel)
         painel_layout.setContentsMargins(25, 20, 25, 20)
         painel_layout.setSpacing(12)
 
         descricao_titulo = QLabel("Sistema de Gerenciamento de Biblioteca")
-
-        descricao_titulo.setStyleSheet("""
-            font-size: 18px;
-            font-weight: bold;
-            color: #1E293B;
-            border: none;
-        """)
+        descricao_titulo.setObjectName("tituloDescricao")
 
         descricao = QLabel(
             "Uma solução desenvolvida em Python para facilitar "
@@ -124,13 +113,7 @@ class InicioView(QWidget):
         )
 
         descricao.setWordWrap(True)
-
-        descricao.setStyleSheet("""
-            font-size: 14px;
-            color: #475569;
-            line-height: 1.5;
-            border: none;
-        """)
+        descricao.setObjectName("textoDescricao")
 
         painel_layout.addWidget(descricao_titulo)
         painel_layout.addWidget(descricao)
@@ -150,13 +133,7 @@ class InicioView(QWidget):
     def criar_titulo_secao(self, texto):
 
         titulo = QLabel(texto)
-
-        titulo.setStyleSheet("""
-            font-size: 17px;
-            font-weight: bold;
-            color: #334155;
-            padding: 5px;
-        """)
+        titulo.setObjectName("tituloSecao")
 
         return titulo
 
@@ -167,41 +144,23 @@ class InicioView(QWidget):
     def criar_cartao(self, grade, linha, coluna, titulo, chave, cor):
 
         cartao = QFrame()
+        cartao.setObjectName("cartaoEstatistica")
+        cartao.setProperty("corCartao", cor)
+        cartao.setStyleSheet(f"background-color: {cor}; border-radius: 10px;")
 
         cartao.setMinimumHeight(115)
-
-        cartao.setStyleSheet(f"""
-            QFrame {{
-                background-color: {cor};
-                border-radius: 10px;
-            }}
-        """)
 
         conteudo = QVBoxLayout(cartao)
         conteudo.setContentsMargins(12, 12, 12, 12)
         conteudo.setSpacing(8)
 
         texto_titulo = QLabel(titulo)
-
+        texto_titulo.setObjectName("tituloCartao")
         texto_titulo.setAlignment(Qt.AlignmentFlag.AlignCenter)
 
-        texto_titulo.setStyleSheet("""
-            color: white;
-            font-size: 14px;
-            font-weight: bold;
-            border: none;
-        """)
-
         valor = QLabel("0")
-
+        valor.setObjectName("valorCartao")
         valor.setAlignment(Qt.AlignmentFlag.AlignCenter)
-
-        valor.setStyleSheet("""
-            color: white;
-            font-size: 30px;
-            font-weight: bold;
-            border: none;
-        """)
 
         conteudo.addWidget(texto_titulo)
         conteudo.addWidget(valor)

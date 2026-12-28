@@ -419,4 +419,29 @@ class ExemplarRepository:
                 for r in registros
             ]
 
-    #
+    # Atualizar tombo
+    def atualizar_tombo(self, exemplar_id, novo_tombo):
+
+        with self.banco.conectar() as conn:
+
+            cursor = conn.execute(
+                """
+                UPDATE exemplares
+                SET tombo = ?
+                WHERE id = ?
+                AND NOT EXISTS (
+                    SELECT 1
+                    FROM exemplares
+                    WHERE tombo = ? COLLATE NOCASE
+                    AND id != ?
+                )
+                """,
+                (
+                    novo_tombo,
+                    exemplar_id,
+                    novo_tombo,
+                    exemplar_id,
+                ),
+            )
+
+            return cursor.rowcount > 0

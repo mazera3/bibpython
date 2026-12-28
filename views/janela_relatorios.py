@@ -29,18 +29,11 @@ class JanelaRelatorios(QWidget):
         layout.setAlignment(Qt.AlignmentFlag.AlignTop)
 
         titulo = QLabel("Relatórios")
-        titulo.setStyleSheet("""
-            font-size: 24px;
-            font-weight: bold;
-            padding: 10px;
-        """)
+        titulo.setObjectName("tituloRelatorios")
         layout.addWidget(titulo)
 
         descricao = QLabel("Gere relatórios da biblioteca em formato PDF.")
-        descricao.setStyleSheet("""
-            font-size: 14px;
-            padding: 5px 10px;
-        """)
+        descricao.setObjectName("descricaoRelatorios")
         layout.addWidget(descricao)
 
         # **** Botões ****
@@ -50,36 +43,42 @@ class JanelaRelatorios(QWidget):
 
         # Relatório de livros
         self.btn_exportar = QPushButton("📚 Relatório de Livros")
+        self.btn_exportar.setObjectName("btnRelatorioLivros")
         self.btn_exportar.setFixedSize(230, 38)
         self.btn_exportar.clicked.connect(self.exportar_pdf)
         linha_botoes.addWidget(self.btn_exportar)
 
         # Relatório de exemplares
-        self.btn_exemplares = QPushButton("📦 Relatório de Exemplares")
+        self.btn_exemplares = QPushButton("📋 Relatório de Exemplares")
+        self.btn_exemplares.setObjectName("btnRelatorioExemplares")
         self.btn_exemplares.setFixedSize(230, 38)
         self.btn_exemplares.clicked.connect(self.exportar_exemplares_pdf)
         linha_botoes.addWidget(self.btn_exemplares)
 
         # Relatório de leitores
         self.btn_leitores = QPushButton("👥 Relatório de Leitores")
+        self.btn_leitores.setObjectName("btnRelatorioLeitores")
         self.btn_leitores.setFixedSize(230, 38)
         self.btn_leitores.clicked.connect(self.exportar_leitores_pdf)
         linha_botoes.addWidget(self.btn_leitores)
 
         # Histórico de empréstimos
         self.btn_historico = QPushButton("📜 Histórico de Empréstimos")
+        self.btn_historico.setObjectName("btnRelatorioHistorico")
         self.btn_historico.setFixedSize(230, 38)
         self.btn_historico.clicked.connect(self.exportar_historico_pdf)
         linha_botoes.addWidget(self.btn_historico)
 
         # Leitores em atraso
         self.btn_leitores_atraso = QPushButton("⌛ Leitores em Atraso")
+        self.btn_leitores_atraso.setObjectName("btnRelatorioAtrasos")
         self.btn_leitores_atraso.setFixedSize(230, 38)
         self.btn_leitores_atraso.clicked.connect(self.exportar_leitores_atraso_pdf)
         linha_botoes.addWidget(self.btn_leitores_atraso)
 
         # Etiquetas de tombos
-        self.btn_etiquetas = QPushButton("🏷️ Etiquetas de Tombos")
+        self.btn_etiquetas = QPushButton("🖨️ Etiquetas de Tombos")
+        self.btn_etiquetas.setObjectName("btnRelatorioEtiquetas")
         self.btn_etiquetas.setFixedSize(230, 38)
         self.btn_etiquetas.clicked.connect(self.abrir_etiquetas)
         linha_botoes.addWidget(self.btn_etiquetas)
