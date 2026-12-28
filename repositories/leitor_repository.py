@@ -147,7 +147,8 @@ class LeitorRepository:
                     email,
                     tipo_leitor
                 FROM leitores
-                WHERE nome LIKE ? OR matricula LIKE ?
+                WHERE SEM_ACENTO(nome) LIKE SEM_ACENTO(?)
+                OR SEM_ACENTO(matricula) LIKE SEM_ACENTO(?)
                 ORDER BY nome
                 """,
                 (f"%{termo}%", f"%{termo}%"),
@@ -172,7 +173,8 @@ class LeitorRepository:
                     email,
                     tipo_leitor
                 FROM leitores
-                WHERE nome LIKE ? OR matricula LIKE ?
+                WHERE SEM_ACENTO(nome) LIKE SEM_ACENTO(?)
+                OR SEM_ACENTO(matricula) LIKE SEM_ACENTO(?)
                 ORDER BY nome
                 LIMIT ? OFFSET ?
                 """,
@@ -276,7 +278,8 @@ class LeitorRepository:
                 """
                 SELECT COUNT(*)
                 FROM leitores
-                WHERE nome LIKE ? OR matricula LIKE ?
+                WHERE SEM_ACENTO(nome) LIKE SEM_ACENTO(?)
+                OR SEM_ACENTO(matricula) LIKE SEM_ACENTO(?)
                 """,
                 (f"%{termo}%", f"%{termo}%"),
             )

@@ -6,7 +6,10 @@ from PySide6.QtWidgets import (
     QPlainTextEdit,
     QLabel,
     QSizePolicy,
+    QCompleter,
 )
+
+from PySide6.QtCore import Qt
 
 from models.livro import Livro
 
@@ -14,7 +17,6 @@ from repositories.autor_repository import AutorRepository
 from repositories.editora_repository import EditoraRepository
 from repositories.genero_repository import GeneroRepository
 from repositories.tipo_repository import TipoRepository
-
 from utils.dialogo_overlay import DialogoOverlay
 
 
@@ -61,28 +63,34 @@ class FormularioLivro(DialogoOverlay):
         )
 
         # Carregar autores
-        self.combo_autor.addItem("Selecione um autor...", None)
-
         for autor in self.autor_repository.listar():
             self.combo_autor.addItem(autor.nome, autor.id)
 
-        # Carregar editoras
-        self.combo_editora.addItem("Nenhuma editora", None)
+        self.combo_autor.setPlaceholderText("Digite o nome do autor...")
 
+        # Carregar editoras
         for editora in self.editora_repository.listar():
             self.combo_editora.addItem(editora.nome, editora.id)
 
-        # Carregar gêneros
-        self.combo_genero.addItem("Nenhum gênero", None)
+        self.combo_editora.setPlaceholderText("Digite o nome da editora...")
 
+        # Carregar gêneros
         for genero in self.genero_repository.listar():
             self.combo_genero.addItem(genero.nome, genero.id)
 
-        # Carregar tipos
-        self.combo_tipo.addItem("Nenhum tipo", None)
+        self.combo_genero.setPlaceholderText("Digite o gênero...")
 
+        # Carregar tipos
         for tipo in self.tipo_repository.listar():
             self.combo_tipo.addItem(tipo.nome, tipo.id)
+
+        self.combo_tipo.setPlaceholderText("Digite o tipo...")
+
+        # Habilitar pesquisa nos relacionamentos
+        self.configurar_pesquisa(self.combo_autor)
+        self.configurar_pesquisa(self.combo_editora)
+        self.configurar_pesquisa(self.combo_genero)
+        self.configurar_pesquisa(self.combo_tipo)
 
         # Campos do formulário
         formulario.addRow("Título:", self.campo_titulo)
@@ -174,6 +182,20 @@ class FormularioLivro(DialogoOverlay):
         id_genero = self.combo_genero.currentData()
         id_tipo = self.combo_tipo.currentData()
 
+        # Validar se o texto digitado corresponde a um item existente
+        if self.combo_autor.currentIndex() < 0:
+            id_autor = None
+
+        if self.combo_editora.currentIndex() < 0:
+            id_editora = None
+
+        if self.combo_genero.currentIndex() < 0:
+            id_genero = None
+
+        if self.combo_tipo.currentIndex() < 0:
+            id_tipo = None
+            #
+
         if not titulo:
 
             self.mostrar_aviso("Informe o título do livro.")
@@ -215,3 +237,25 @@ class FormularioLivro(DialogoOverlay):
         )
 
         self.accept()
+
+    # --------------------------------------------------
+    # Pesquisa nos relacionamentos
+    # --------------------------------------------------
+
+    def configurar_pesquisa(self, combo):
+
+        combo.setEditable(True)
+
+        combo.setInsertPolicy(QComboBox.InsertPolicy.NoInsert)
+
+        completer = QCompleter(combo.model(), combo)
+
+        completer.setCompletionMode(QCompleter.CompletionMode.PopupCompletion)
+
+        completer.setFilterMode(Qt.MatchFlag.MatchContains)
+
+        completer.setCaseSensitivity(Qt.CaseSensitivity.CaseInsensitive)
+
+        combo.setCompleter(completer)
+
+        combo.setCurrentIndex(-1)

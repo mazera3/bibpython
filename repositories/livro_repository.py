@@ -143,25 +143,17 @@ class LivroRepository:
             cursor = conn.execute(
                 self._consulta_base() + """
                     WHERE
-                        l.titulo LIKE ?
-                        OR a.nome LIKE ?
-                        OR e.nome LIKE ?
-                        OR l.isbn LIKE ?
-                        OR l.codigo LIKE ?
-                        OR g.nome LIKE ?
-                        OR t.nome LIKE ?
+                        SEM_ACENTO(l.titulo) LIKE SEM_ACENTO(?)
+                        OR SEM_ACENTO(a.nome) LIKE SEM_ACENTO(?)
+                        OR SEM_ACENTO(e.nome) LIKE SEM_ACENTO(?)
+                        OR SEM_ACENTO(l.isbn) LIKE SEM_ACENTO(?)
+                        OR SEM_ACENTO(l.codigo) LIKE SEM_ACENTO(?)
+                        OR SEM_ACENTO(g.nome) LIKE SEM_ACENTO(?)
+                        OR SEM_ACENTO(t.nome) LIKE SEM_ACENTO(?)
 
                     ORDER BY l.titulo
                 """,
-                (
-                    f"%{termo}%",
-                    f"%{termo}%",
-                    f"%{termo}%",
-                    f"%{termo}%",
-                    f"%{termo}%",
-                    f"%{termo}%",
-                    f"%{termo}%",
-                ),
+                (f"%{termo}%",) * 7,
             )
 
             registros = cursor.fetchall()
@@ -240,6 +232,41 @@ class LivroRepository:
 
         with self.db.conectar() as conn:
 
+            # Verificar empréstimos ativos
+            emprestimo_ativo = conn.execute(
+                """
+                SELECT id
+                FROM emprestimos
+                WHERE livro_id = ?
+                AND data_devolucao IS NULL
+                LIMIT 1
+                """,
+                (livro_id,),
+            ).fetchone()
+
+            if emprestimo_ativo:
+                return False
+
+            # Excluir empréstimos já devolvidos
+            conn.execute(
+                """
+                DELETE FROM emprestimos
+                WHERE livro_id = ?
+                AND data_devolucao IS NOT NULL
+                """,
+                (livro_id,),
+            )
+
+            # Excluir exemplares do livro
+            conn.execute(
+                """
+                DELETE FROM exemplares
+                WHERE livro_id = ?
+                """,
+                (livro_id,),
+            )
+
+            # Excluir o livro
             cursor = conn.execute(
                 """
                 DELETE FROM livros
@@ -286,13 +313,13 @@ class LivroRepository:
             cursor = conn.execute(
                 self._consulta_base() + """
                     WHERE
-                        l.titulo LIKE ?
-                        OR a.nome LIKE ?
-                        OR e.nome LIKE ?
-                        OR l.isbn LIKE ?
-                        OR l.codigo LIKE ?
-                        OR g.nome LIKE ?
-                        OR t.nome LIKE ?
+                        SEM_ACENTO(l.titulo) LIKE SEM_ACENTO(?)
+                        OR SEM_ACENTO(a.nome) LIKE SEM_ACENTO(?)
+                        OR SEM_ACENTO(e.nome) LIKE SEM_ACENTO(?)
+                        OR SEM_ACENTO(l.isbn) LIKE SEM_ACENTO(?)
+                        OR SEM_ACENTO(l.codigo) LIKE SEM_ACENTO(?)
+                        OR SEM_ACENTO(g.nome) LIKE SEM_ACENTO(?)
+                        OR SEM_ACENTO(t.nome) LIKE SEM_ACENTO(?)
                     ORDER BY l.titulo
                     LIMIT ? OFFSET ?
                 """,
@@ -313,13 +340,13 @@ class LivroRepository:
                     SELECT COUNT(*)
                     FROM ({self._consulta_base()}
                         WHERE
-                            l.titulo LIKE ?
-                            OR a.nome LIKE ?
-                            OR e.nome LIKE ?
-                            OR l.isbn LIKE ?
-                            OR l.codigo LIKE ?
-                            OR g.nome LIKE ?
-                            OR t.nome LIKE ?
+                            SEM_ACENTO(l.titulo) LIKE SEM_ACENTO(?)
+                            OR SEM_ACENTO(a.nome) LIKE SEM_ACENTO(?)
+                            OR SEM_ACENTO(e.nome) LIKE SEM_ACENTO(?)
+                            OR SEM_ACENTO(l.isbn) LIKE SEM_ACENTO(?)
+                            OR SEM_ACENTO(l.codigo) LIKE SEM_ACENTO(?)
+                            OR SEM_ACENTO(g.nome) LIKE SEM_ACENTO(?)
+                            OR SEM_ACENTO(t.nome) LIKE SEM_ACENTO(?)
                     ) AS resultados
                 """,
                 (f"%{termo}%",) * 7,

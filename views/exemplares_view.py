@@ -15,10 +15,19 @@ from PySide6.QtWidgets import (
     QLineEdit,
     QComboBox,
 )
-
+import unicodedata
 from repositories.exemplar_repository import ExemplarRepository
 from services.exemplar_service import ExemplarService
 from utils.dialogo_overlay import DialogoOverlay
+
+
+def normalizar_texto(texto):
+
+    texto = str(texto or "").casefold()
+
+    texto = unicodedata.normalize("NFD", texto)
+
+    return "".join(c for c in texto if unicodedata.category(c) != "Mn")
 
 
 class ExemplaresView(QWidget):
@@ -501,22 +510,27 @@ class ExemplaresView(QWidget):
         if reiniciar_pagina:
             self.pagina_atual = 0
 
-        pesquisa = self.campo_pesquisa.text().strip().lower()
+        # pesquisa = self.campo_pesquisa.text().strip().lower()
+        pesquisa = normalizar_texto(self.campo_pesquisa.text().strip())
 
         # Filtragem dos exemplares
         if self.livro is None:
             filtrados = [
                 e
                 for e in self.exemplares
-                if pesquisa in str(e["tombo"]).lower()
-                or pesquisa in str(e["livro_titulo"]).lower()
+                # if pesquisa in str(e["tombo"]).lower()
+                # or pesquisa in str(e["livro_titulo"]).lower()
+                if pesquisa in normalizar_texto(e["tombo"])
+                or pesquisa in normalizar_texto(e["livro_titulo"])
             ]
         else:
             filtrados = [
                 e
                 for e in self.exemplares
-                if pesquisa in str(e.tombo).lower()
-                or pesquisa in str(e.livro_titulo).lower()
+                # if pesquisa in str(e.tombo).lower()
+                # or pesquisa in str(e.livro_titulo).lower()
+                if pesquisa in normalizar_texto(e.tombo)
+                or pesquisa in normalizar_texto(e.livro_titulo)
             ]
 
         # Calcular paginação

@@ -73,7 +73,7 @@ class EmprestimosView(QWidget):
         self.combo_filtro.addItems(
             [
                 "Todos",
-                "Disponíveis",  # Ativos
+                "Emprestados",  # Ativos
                 "Atrasados",
                 "Devolvidos",
             ]
@@ -179,7 +179,7 @@ class EmprestimosView(QWidget):
             # FILTRO POR SITUAÇÃO
             # ------------------------------------------
 
-            if filtro == "Disponíveis":  # Ativos
+            if filtro == "Emprestados":  # Ativos
 
                 if not item.ativo or item.atrasado:
                     continue
@@ -264,9 +264,9 @@ class EmprestimosView(QWidget):
 
             else:
 
-                situacao = "Disponivel"  # Ativo
-                fundo = "#DBEAFE"
-                texto = "#1E40AF"
+                situacao = "Emprestado"  # Ativo
+                fundo = "#F0E2DA"
+                texto = "#F75A05"
 
             item_situacao = QTableWidgetItem(situacao)
 

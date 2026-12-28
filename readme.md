@@ -464,3 +464,7 @@ git push -u origin main
 git add .
 git commit -m "compilçação no linux"
 git push -u origin main
+
+git add .
+git commit -m "refatoraç~]ao da pesquisa"
+git push -u origin main

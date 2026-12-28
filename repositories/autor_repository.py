@@ -80,7 +80,7 @@ class AutorRepository:
                 """
                 SELECT id, nome
                 FROM autores
-                WHERE nome LIKE ?
+                WHERE SEM_ACENTO(nome) LIKE SEM_ACENTO(?)
                 ORDER BY nome
                 """,
                 (f"%{termo}%",),
@@ -97,7 +97,7 @@ class AutorRepository:
                 """
                 SELECT id, nome
                 FROM autores
-                WHERE nome LIKE ?
+                WHERE SEM_ACENTO(nome) LIKE SEM_ACENTO(?)
                 ORDER BY nome
                 LIMIT ? OFFSET ?
                 """,
@@ -115,7 +115,7 @@ class AutorRepository:
                 """
                 SELECT COUNT(*)
                 FROM autores
-                WHERE nome LIKE ?
+                WHERE SEM_ACENTO(nome) LIKE SEM_ACENTO(?)
                 """,
                 (f"%{termo}%",),
             )

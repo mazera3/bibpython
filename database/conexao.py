@@ -1,8 +1,22 @@
 # database/conexao.py
 import sqlite3
 from pathlib import Path
-
+import unicodedata
 from database.migrations import MIGRATIONS
+
+
+def sem_acento(texto):
+
+    if texto is None:
+        return ""
+
+    texto = unicodedata.normalize("NFD", str(texto))
+
+    texto = "".join(
+        caractere for caractere in texto if unicodedata.category(caractere) != "Mn"
+    )
+
+    return texto.casefold()
 
 
 class BancoDados:
@@ -29,6 +43,9 @@ class BancoDados:
 
         # Habilita chaves estrangeiras
         conn.execute("PRAGMA foreign_keys = ON")
+
+        # Pesquisa ignorando acentos
+        conn.create_function("SEM_ACENTO", 1, sem_acento)
 
         return conn
 

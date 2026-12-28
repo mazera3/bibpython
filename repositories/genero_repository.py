@@ -92,7 +92,7 @@ class GeneroRepository:
                 """
                 SELECT id, nome, descricao
                 FROM generos
-                WHERE nome LIKE ?
+                WHERE SEM_ACENTO(nome) LIKE SEM_ACENTO(?)
                 ORDER BY nome
                 """,
                 (f"%{termo}%",),

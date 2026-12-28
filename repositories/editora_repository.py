@@ -99,7 +99,7 @@ class EditoraRepository:
                 """
                 SELECT id, nome
                 FROM editoras
-                WHERE nome LIKE ?
+                WHERE SEM_ACENTO(nome) LIKE SEM_ACENTO(?)
                 ORDER BY nome
                 """,
                 (f"%{termo}%",),
@@ -116,7 +116,7 @@ class EditoraRepository:
                 """
                 SELECT id, nome
                 FROM editoras
-                WHERE nome LIKE ?
+                WHERE SEM_ACENTO(nome) LIKE SEM_ACENTO(?)
                 ORDER BY nome
                 LIMIT ? OFFSET ?
                 """,
@@ -181,7 +181,7 @@ class EditoraRepository:
                 """
                 SELECT COUNT(*)
                 FROM editoras
-                WHERE nome LIKE ?
+                WHERE SEM_ACENTO(nome) LIKE SEM_ACENTO(?)
                 """,
                 (f"%{termo}%",),
             )

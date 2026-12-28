@@ -418,3 +418,5 @@ class ExemplarRepository:
                 }
                 for r in registros
             ]
+
+    #

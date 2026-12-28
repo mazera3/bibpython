@@ -1,5 +1,5 @@
 # views/formulario_emprestimo.py
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 
 from PySide6.QtWidgets import (
     QVBoxLayout,
@@ -136,23 +136,18 @@ class FormularioEmprestimo(DialogoOverlay):
         # DATA PREVISTA
         # --------------------------------------------------
 
-        self.data_prevista = QDateEdit()
-
-        self.data_prevista.setCalendarPopup(True)
-        self.data_prevista.setDisplayFormat("dd/MM/yyyy")
+        self.data_prevista = QLineEdit()
+        self.data_prevista.setReadOnly(True)
 
         prazo = self.configuracao_repository.obter_prazo_emprestimo()
 
         data_padrao = date.today() + timedelta(days=prazo)
 
-        self.data_prevista.setDate(
-            QDate(data_padrao.year, data_padrao.month, data_padrao.day)
-        )
+        self.data_prevista.setText(data_padrao.strftime("%d/%m/%Y"))
 
         formulario.addRow("Previsão de devolução:", self.data_prevista)
 
         self.conteudo_layout.addLayout(formulario)
-
         # --------------------------------------------------
         # BOTÕES
         # --------------------------------------------------
@@ -243,7 +238,7 @@ class FormularioEmprestimo(DialogoOverlay):
             return
 
         data_emprestimo = self.data_emprestimo.date().toPython()
-        data_prevista = self.data_prevista.date().toPython()
+        data_prevista = datetime.strptime(self.data_prevista.text(), "%d/%m/%Y").date()
 
         if data_prevista < data_emprestimo:
 
